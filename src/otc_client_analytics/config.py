@@ -1,0 +1,29 @@
+"""项目路径与基础配置。"""
+
+from pathlib import Path
+
+PROJECT_ROOT: Path = Path(__file__).resolve().parents[2]
+DATA_DIR: Path = PROJECT_ROOT / "data"
+RAW_DATA_DIR: Path = DATA_DIR / "raw"
+INTERIM_DATA_DIR: Path = DATA_DIR / "interim"
+PROCESSED_DATA_DIR: Path = DATA_DIR / "processed"
+CONFIGS_DIR: Path = PROJECT_ROOT / "configs"
+DOCS_DIR: Path = PROJECT_ROOT / "docs"
+REPORTS_DIR: Path = PROJECT_ROOT / "reports"
+FIGURES_DIR: Path = REPORTS_DIR / "figures"
+TABLES_DIR: Path = REPORTS_DIR / "tables"
+
+RAW_FILES: dict[str, Path] = {
+    "trades": RAW_DATA_DIR / "trades.csv",
+    "lifecycle_events": RAW_DATA_DIR / "lifecycle_events.csv",
+    "opening_positions": RAW_DATA_DIR / "opening_positions_20220104.csv",
+    "accounts": RAW_DATA_DIR / "accounts.csv",
+    "account_profile_quarterly": RAW_DATA_DIR / "account_profile_quarterly.csv",
+    "client_rating_changes": RAW_DATA_DIR / "client_rating_changes.csv",
+    "market_daily": RAW_DATA_DIR / "market_daily.csv",
+    "trading_calendar": RAW_DATA_DIR / "trading_calendar.csv",
+    "data_dictionary": RAW_DATA_DIR / "数据说明.xlsx",
+}
+
+OBSERVATION_START: str = "2022-01-04"
+DATA_AS_OF_DATE: str = "2026-09-30"
