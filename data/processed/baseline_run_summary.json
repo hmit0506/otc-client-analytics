@@ -1,0 +1,33 @@
+{
+  "config_name": "baseline_5state_account_6m",
+  "entity_level": "account",
+  "entities": 265,
+  "entity_months": 12110,
+  "total_spells": 1286,
+  "incident_spells": 1129,
+  "left_censored_spells": 157,
+  "latest_ym": "2026-09",
+  "selected_cases": [
+    {
+      "alias": "匿名客户 A",
+      "archetype": "持续高频活跃型",
+      "entity_id": "C55309"
+    },
+    {
+      "alias": "匿名客户 B",
+      "archetype": "完整退坡沉睡型（活跃→观望→休眠→沉睡）",
+      "entity_id": "C96865"
+    },
+    {
+      "alias": "匿名客户 C",
+      "archetype": "休眠后回流激活型",
+      "entity_id": "C80730"
+    },
+    {
+      "alias": "匿名客户 D",
+      "archetype": "迁户连续承接型（验证合并消除伪流失）",
+      "entity_id": "C29633",
+      "migration_date": "2023-01-09"
+    }
+  ]
+}

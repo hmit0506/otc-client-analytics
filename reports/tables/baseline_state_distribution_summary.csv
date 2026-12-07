@@ -1,0 +1,6 @@
+state,pooled_entity_months,pooled_share_pct,unique_entities_ever_in_state,latest_ym,latest_entities,latest_share_pct,latest_live_notional_cny_yi,latest_notional_share_pct,pooled_se_pct,pooled_ci_low_pct,pooled_ci_high_pct,latest_se_pct,latest_ci_low_pct,latest_ci_high_pct
+S0_未激活,474,3.91,100,2026-09,1,0.38,0.0,0.0,0.7,2.65,5.35,0.38,0.0,1.13
+S1_活跃交易,5362,44.28,250,2026-09,85,32.08,195.47,94.47,2.0,40.53,48.44,2.9,26.79,38.49
+S2_存续观望,1409,11.64,190,2026-09,10,3.77,11.45,5.53,0.77,10.13,13.07,1.18,1.51,6.42
+S3_短期休眠,1178,9.73,202,2026-09,30,11.32,0.0,0.0,0.36,9.01,10.41,1.89,7.92,15.09
+S4_深度沉睡,3687,30.45,164,2026-09,139,52.45,0.0,0.0,1.91,26.69,34.12,3.07,46.42,58.12

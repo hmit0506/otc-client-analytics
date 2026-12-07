@@ -1,0 +1,4 @@
+event_type,currency,event_count,min_date,max_date,before_obs_start
+MATURITY,CNY,540,2022-01-02,2026-09-26,1
+MATURITY,HKD,9,2022-02-26,2026-01-17,0
+MATURITY,USD,17,2022-02-26,2026-03-21,0

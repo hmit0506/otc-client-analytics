@@ -1,6 +1,11 @@
 """项目路径与基础配置。"""
 
+from __future__ import annotations
+
 from pathlib import Path
+from typing import Any
+
+import yaml
 
 PROJECT_ROOT: Path = Path(__file__).resolve().parents[2]
 DATA_DIR: Path = PROJECT_ROOT / "data"
@@ -27,3 +32,16 @@ RAW_FILES: dict[str, Path] = {
 
 OBSERVATION_START: str = "2022-01-04"
 DATA_AS_OF_DATE: str = "2026-09-30"
+DEFAULT_BASELINE_CONFIG: Path = CONFIGS_DIR / "baseline.yaml"
+
+
+def load_yaml_config(config_path: Path | str = DEFAULT_BASELINE_CONFIG) -> dict[str, Any]:
+    """加载 YAML 口径配置文件。"""
+    path = Path(config_path)
+    if not path.is_absolute():
+        path = PROJECT_ROOT / path
+    with open(path, encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
+    if not isinstance(cfg, dict):
+        raise TypeError(f"配置文件格式非法: {path}")
+    return cfg

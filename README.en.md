@@ -109,12 +109,23 @@ With the project scaffolding and read-only data guard in place, run the test sui
 pytest
 ```
 
-### 4.2 Reproducible Analysis Pipeline (Incremental Delivery)
+### 4.2 End-to-End Reproducible Baseline Pipeline
 
-As each analytical stage is implemented, reproducible entry points in `scripts/` will run driven by YAML configs in `configs/`, writing derived outputs to `data/interim/`, `data/processed/`, and `reports/`:
+Every intermediate table, metric, and figure can be deterministically reproduced from read-only `data/raw/`:
 
-1. **Full Reproducibility**: Clearing `data/interim/` and `data/processed/` allows every metric, table, and figure to be regenerated deterministically from `data/raw/`.
-2. **Parameterized Recalculation**: Entity granularity, observation frequency, state thresholds, and evaluation windows are externalized in `configs/` to support rapid sensitivity checks and live recalculation.
+```bash
+# 1. Run full raw data quality audit & event semantics dictionary (-> data/interim/audit/)
+python scripts/run_data_audit.py
+
+# 2. Generate standalone cleaned data copies (-> data/interim/cleaned/)
+python scripts/run_cleaning.py
+
+# 3. Run full baseline pipeline: state panel, distributions, KM sojourn times, transition matrices,
+#    entity-level Cluster Bootstrap CIs, sensitivity suite, diagnostics, and charts
+python scripts/run_baseline.py --config configs/baseline.yaml
+```
+
+To recalculate under alternative assumptions (e.g., `entity_level: manager`, `dormant_max_months: 12`, `scheme: 6_state`, or `include_reconstructed_orphans: false`), pass a custom YAML file via `--config`.
 
 ---
 

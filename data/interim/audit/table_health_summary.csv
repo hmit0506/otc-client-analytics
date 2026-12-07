@@ -1,0 +1,9 @@
+table,rows,cols,primary_key,pk_duplicate_rows,full_duplicate_rows,invalid_date_values,min_date,max_date
+trades,10568,17,trade_id,0,0,0,2021-01-05,2028-09-29
+lifecycle_events,21736,9,event_id,0,0,0,2022-01-02,2026-09-30
+opening_positions,886,4,trade_id,0,0,0,,
+accounts,270,10,account_id,0,0,0,2016-01-05,2026-07-07
+account_profile_quarterly,4021,4,account_id+as_of_date,0,0,0,2023-06-30,2026-09-30
+client_rating_changes,762,5,account_id+effective_date+change_reason,0,0,0,2022-01-04,2026-09-29
+market_daily,1519,8,date,0,0,0,2020-07-01,2026-09-30
+trading_calendar,2375,2,date,0,0,0,2020-07-01,2026-12-31

@@ -1,0 +1,6 @@
+state,incident_spells_total,incident_complete,incident_right_censored,incident_unique_entities,complete_only_median_m,complete_only_mean_m,km_p25_m,km_median_m,km_median_ci_low_m,km_median_ci_high_m,km_p75_m,km_rmst_24m,km_surv_3m_pct,km_surv_6m_pct,km_surv_12m_pct,left_censored_prevalent_spells,left_censored_also_right_censored,left_censored_obs_lower_bound_median_m
+S0_未激活,79,78,1,79,1.0,2.83,1.0,1.0,1.0,2.0,2.0,2.86,16.5,8.2,4.1,21,0,8.0
+S1_活跃交易,362,279,83,216,7.0,9.69,4.0,9.0,8.0,11.0,19.0,11.61,76.9,62.3,40.9,89,2,11.0
+S2_存续观望,265,255,10,172,3.0,4.5,1.0,3.0,3.0,3.0,6.0,4.58,38.1,21.7,8.8,43,0,3.0
+S3_短期休眠,249,219,30,200,6.0,4.84,4.0,6.0,6.0,6.0,6.0,4.94,84.1,0.9,,4,0,6.0
+S4_深度沉睡,174,35,139,164,6.0,10.2,34.0,,,,,20.74,93.1,89.4,86.0,0,0,

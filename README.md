@@ -109,12 +109,22 @@ pip install -r requirements.txt
 pytest
 ```
 
-### 4.2 分析与复现流程（随阶段完善）
+### 4.2 基础版全流程一键复现
 
-随着各阶段分析代码落位，所有核心结果均通过 `scripts/` 中的入口脚本结合 `configs/` 参数配置一键运行并输出至 `data/interim/`、`data/processed/` 与 `reports/`，以保证：
+所有核心产出均可直接从 `data/raw/` 端到端重算（不修改原始数据）：
 
-1. **完全可复现**：清空 `data/interim/` 与 `data/processed/` 后，可从 `data/raw/` 完整重算全部图表与指标。
-2. **口径参数化**：时间粒度、客户主体口径、状态阈值及评估窗口均由配置文件驱动，支持按新条件快速重算与敏感性分析。
+```bash
+# 1. 全量数据质量审计与事件语义字典（输出至 data/interim/audit/）
+python scripts/run_data_audit.py
+
+# 2. 生成独立标准化清洗数据副本（输出至 data/interim/cleaned/）
+python scripts/run_cleaning.py
+
+# 3. 运行基础版全流程：状态面板、分布、停留时间(KM)、迁移矩阵、Cluster Bootstrap CI、敏感性与图表
+python scripts/run_baseline.py --config configs/baseline.yaml
+```
+
+如需在答辩或敏感性分析时切换口径（例如修改 `entity_level` 为 `manager`、将 `dormant_max_months` 改为 `12`、切换 `scheme` 为 `6_state` 或关闭 `include_reconstructed_orphans`），只需复制并修改一份 YAML 配置文件后通过 `--config` 指定路径重新运行即可。
 
 ---
 

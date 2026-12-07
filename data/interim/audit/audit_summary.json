@@ -1,0 +1,417 @@
+{
+  "table_logic_checks": {
+    "trades_notional_le_0": 0,
+    "trades_tenor_le_0": 0,
+    "trades_booking_before_trade": 0,
+    "trades_start_before_trade": 9,
+    "trades_maturity_before_start": 0,
+    "trades_trade_date_after_as_of": 0,
+    "trades_booking_date_after_as_of": 2,
+    "trades_snowball_phoenix_missing_barriers": 0,
+    "trades_non_sp_with_barriers": 0,
+    "trades_orphan_account_id": 0,
+    "events_after_as_of": 0,
+    "events_before_obs_start": 1,
+    "events_negative_notional_after": 0,
+    "events_orphan_trade_id": 45,
+    "events_orphan_account_id": 0,
+    "opening_notional_le_0": 0,
+    "opening_orphan_trade_id": 0,
+    "opening_orphan_account_id": 0,
+    "accounts_open_after_as_of": 0,
+    "accounts_aum_lt_0": 0,
+    "accounts_aum_eq_0": 71,
+    "accounts_permission_counts": {
+      "正常": 192,
+      "关停": 78
+    },
+    "events_account_mismatch_vs_trades": 0,
+    "events_currency_mismatch_vs_trades": 0,
+    "events_system_mismatch_vs_trades": 0,
+    "events_before_trade_date": 0,
+    "opening_account_mismatch_vs_trades": 0,
+    "opening_currency_mismatch_vs_trades": 0,
+    "opening_trade_date_ge_20220104": 0,
+    "opening_start_date_gt_20220104": 0,
+    "opening_notional_gt_trade_notional": 0,
+    "opening_notional_lt_trade_notional": 73,
+    "calendar_missing_natural_days": 0,
+    "market_missing_trading_days": 0,
+    "market_extra_non_trading_days": 0,
+    "market_non_positive_values": 0
+  },
+  "calendar_boundaries": {
+    "non_trading_day_counts": {
+      "trades.trade_date": 0,
+      "trades.booking_date": 343,
+      "trades.start_date": 0,
+      "trades.scheduled_maturity_date": 2792,
+      "lifecycle_events.event_date": 566,
+      "client_rating_changes.effective_date": 0,
+      "account_profile_quarterly.as_of_date": 1036
+    },
+    "pre_obs_start_events_total": 1,
+    "pre_obs_start_events_by_type": {
+      "MATURITY": 1
+    },
+    "pre_obs_start_in_opening_positions": 1,
+    "pre_obs_start_dates": [
+      "2022-01-02"
+    ],
+    "pre_obs_start_samples": [
+      {
+        "event_id": "E8008420",
+        "trade_id": "T1001854",
+        "account_id": "C57658",
+        "event_date": "2022-01-02",
+        "event_type": "MATURITY",
+        "notional_change": -29000000.0,
+        "in_opening_positions": true,
+        "trade_status": "MATURED"
+      }
+    ],
+    "on_obs_start_events_total": 25,
+    "on_obs_start_events_by_type": {
+      "MATURITY": 11,
+      "NEW": 9,
+      "EARLY_TERMINATION": 2,
+      "PARTIAL_UNWIND": 2,
+      "KNOCK_OUT": 1
+    },
+    "on_obs_start_in_opening_by_type": {
+      "MATURITY": 11,
+      "EARLY_TERMINATION": 2,
+      "PARTIAL_UNWIND": 2,
+      "KNOCK_OUT": 1
+    },
+    "non_trading_fx_events": 26
+  },
+  "entity_and_migration": {
+    "total_accounts": 270,
+    "unique_managers": 171,
+    "managers_with_multiple_accounts": 59,
+    "accounts_under_multi_account_managers": 158,
+    "max_accounts_per_manager": 6,
+    "multi_account_managers_diff_ratings": 46,
+    "multi_account_managers_diff_permissions": 31,
+    "multi_account_managers_diff_client_types": 0,
+    "legacy_account_links_count": 5,
+    "legacy_exists_in_accounts": 5,
+    "legacy_same_manager": 5,
+    "legacy_multi_hop_ids": [],
+    "legacy_duplicate_targets": 0,
+    "transfer_out_count": 9,
+    "transfer_in_count": 9,
+    "trades_status_transferred_count": 9,
+    "transfer_shared_trade_ids": 0,
+    "transfer_out_unique_accounts": 3,
+    "transfer_in_unique_accounts": 3,
+    "transfer_pairs_matched_rows": 9,
+    "transfer_pairs_legacy_matched": 9,
+    "transfer_pairs_same_manager": 9,
+    "transfer_unmatched_out": 0,
+    "transfer_unmatched_in": 0
+  },
+  "source_systems": {
+    "trades_by_system": {
+      "SYS_A": {
+        "trade_count": 7363,
+        "unique_accounts": 181,
+        "min_trade_date": "2021-01-05",
+        "max_trade_date": "2026-09-30",
+        "products": {
+          "收益互换": 2151,
+          "香草期权": 1486,
+          "雪球": 1267,
+          "价差期权": 1042,
+          "跨境收益互换": 751,
+          "凤凰": 666
+        },
+        "currencies": {
+          "CNY": 6612,
+          "USD": 579,
+          "HKD": 172
+        },
+        "statuses": {
+          "MATURED": 4026,
+          "TERMINATED": 1501,
+          "KNOCKED_OUT": 1300,
+          "LIVE": 425,
+          "CANCELLED": 106,
+          "TRANSFERRED": 5
+        },
+        "booking_lag_days_quantiles": {
+          "min": 0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "p99": 5.0,
+          "max": 5,
+          "gt_0_pct": 7.81
+        }
+      },
+      "SYS_B": {
+        "trade_count": 3205,
+        "unique_accounts": 88,
+        "min_trade_date": "2021-01-07",
+        "max_trade_date": "2026-09-30",
+        "products": {
+          "收益互换": 1024,
+          "香草期权": 672,
+          "雪球": 571,
+          "价差期权": 408,
+          "跨境收益互换": 281,
+          "凤凰": 249
+        },
+        "currencies": {
+          "CNY": 2924,
+          "HKD": 156,
+          "USD": 125
+        },
+        "statuses": {
+          "MATURED": 1802,
+          "TERMINATED": 634,
+          "KNOCKED_OUT": 535,
+          "LIVE": 192,
+          "CANCELLED": 38,
+          "TRANSFERRED": 4
+        },
+        "booking_lag_days_quantiles": {
+          "min": 0,
+          "p50": 0.0,
+          "p90": 0.0,
+          "p99": 5.0,
+          "max": 5,
+          "gt_0_pct": 8.71
+        }
+      }
+    },
+    "events_by_system": {
+      "SYS_A": {
+        "event_count": 15164,
+        "min_event_date": "2022-01-04",
+        "max_event_date": "2026-09-30",
+        "event_types": {
+          "NEW": 6733,
+          "MATURITY": 4126,
+          "EARLY_TERMINATION": 1511,
+          "KNOCK_OUT": 1337,
+          "PARTIAL_UNWIND": 1028,
+          "KNOCK_IN": 313,
+          "CANCEL": 106,
+          "TRANSFER_OUT": 5,
+          "TRANSFER_IN": 5
+        }
+      },
+      "SYS_B": {
+        "event_count": 6572,
+        "min_event_date": "2022-01-02",
+        "max_event_date": "2026-09-30",
+        "event_types": {
+          "NEW": 2940,
+          "MATURITY": 1836,
+          "EARLY_TERMINATION": 634,
+          "KNOCK_OUT": 547,
+          "PARTIAL_UNWIND": 412,
+          "KNOCK_IN": 157,
+          "CANCEL": 38,
+          "TRANSFER_OUT": 4,
+          "TRANSFER_IN": 4
+        }
+      }
+    },
+    "account_overlap": {
+      "sys_a_only": 181,
+      "sys_b_only": 88,
+      "both_systems": 0
+    },
+    "cross_system_near_duplicate_trade_groups": 0,
+    "within_system_identical_spec_trade_rows": 4,
+    "events_trade_id_multi_system": 0,
+    "notional_unit_mismatch_vs_new_event": {
+      "count": 285,
+      "ratios": {
+        "10000.0": 285
+      },
+      "by_system_currency": {
+        "SYS_B_CNY": 285
+      },
+      "min_trade_date": "2023-03-02",
+      "max_trade_date": "2023-08-31"
+    },
+    "zero_trade_consecutive_runs_ge_3_days": {
+      "SYS_A": [
+        {
+          "trading_days": 5,
+          "start_date": "2025-03-10",
+          "end_date": "2025-03-14"
+        }
+      ],
+      "SYS_B": [
+        {
+          "trading_days": 3,
+          "start_date": "2024-05-13",
+          "end_date": "2024-05-15"
+        },
+        {
+          "trading_days": 3,
+          "start_date": "2024-08-19",
+          "end_date": "2024-08-21"
+        }
+      ]
+    }
+  },
+  "events_and_notional": {
+    "total_trades": 10568,
+    "opening_positions_count": 886,
+    "pre_2022_trades_total": 886,
+    "pre_2022_in_opening": 886,
+    "pre_2022_not_opening_with_window_events": 0,
+    "pre_2022_not_opening_no_window_events": 0,
+    "in_window_trades_total": 9682,
+    "in_window_trades_with_new_event": 9673,
+    "in_window_trades_with_transfer_in_only": 9,
+    "in_window_trades_without_new_or_transfer_in": 0,
+    "running_vs_notional_after_mismatches": 199,
+    "live_trades_total": 617,
+    "live_but_zero_end_notional": 0,
+    "non_live_but_nonzero_end_notional": 155,
+    "negative_end_notional": 154,
+    "live_past_scheduled_maturity": 0,
+    "same_day_multi_event_trade_days": 231,
+    "same_day_multi_event_top_patterns": {
+      "MATURITY + MATURITY": 120,
+      "CANCEL + NEW": 77,
+      "KNOCK_OUT + KNOCK_OUT": 34
+    },
+    "end_status_reconciliation_exact_match_pct": 98.5333
+  },
+  "auxiliary_tables": {
+    "quarterly_dates_count": 14,
+    "quarterly_accounts_by_date": {
+      "2023-06-30": 248,
+      "2023-09-30": 251,
+      "2023-12-31": 259,
+      "2024-03-31": 261,
+      "2024-06-30": 265,
+      "2024-09-30": 283,
+      "2024-12-31": 288,
+      "2025-03-31": 293,
+      "2025-06-30": 297,
+      "2025-09-30": 304,
+      "2025-12-31": 309,
+      "2026-03-31": 319,
+      "2026-06-30": 321,
+      "2026-09-30": 323
+    },
+    "quarterly_unique_accounts": 327,
+    "rating_changes_unique_accounts": 328,
+    "extra_accounts_in_quarterly_not_in_accounts": 58,
+    "extra_accounts_in_rc_not_in_accounts": 58,
+    "accounts_missing_from_quarterly": [
+      "C14279"
+    ],
+    "extra_accounts_trades_count": 0,
+    "extra_accounts_events_count": 0,
+    "quarterly_aum_lt_0": 0,
+    "quarterly_aum_eq_0": 1038,
+    "acc_vs_q_asof_present": 265,
+    "acc_vs_q_asof_rating_match": 265,
+    "acc_vs_q_asof_rating_mismatch": 0,
+    "acc_vs_q_asof_aum_match": 252,
+    "acc_vs_q_asof_aum_mismatch": 0,
+    "acc_vs_rc_rating_match": 265,
+    "acc_vs_rc_rating_mismatch": 0,
+    "accounts_without_rating_changes": 0,
+    "rating_change_reason_counts": {
+      "期初": 328,
+      "销售申请": 159,
+      "年度重检": 142,
+      "风险压降": 92,
+      "营销推动": 41
+    },
+    "rating_chain_breaks": 0,
+    "rating_same_day_multiple_rows": 4,
+    "quarterly_vs_rc_replay_matches": 4021,
+    "quarterly_vs_rc_replay_mismatches": 0,
+    "quarterly_vs_rc_replay_no_rc": 0,
+    "closed_permission_accounts_count": 78,
+    "closed_permission_with_trades": 78,
+    "closed_permission_with_live_trades": 3,
+    "closed_permission_last_trade_date": "2026-08-21",
+    "closed_permission_last_event_date": "2026-09-16"
+  },
+  "business_cadence": {
+    "accounts_total": 270,
+    "accounts_with_window_valid_trades": 254,
+    "accounts_zero_window_valid_trades": 16,
+    "accounts_trade_count_quantiles": {
+      "p10": 3.0,
+      "p25": 8.0,
+      "p50": 22.5,
+      "p75": 55.75,
+      "p90": 93.4,
+      "p95": 119.75
+    },
+    "inter_trade_gap_all_days_quantiles": {
+      "p10": 1.0,
+      "p25": 3.0,
+      "p50": 8.0,
+      "p75": 20.0,
+      "p90": 38.0,
+      "p95": 62.0
+    },
+    "inter_trade_gap_positive_days_quantiles": {
+      "p10": 1.0,
+      "p25": 4.0,
+      "p50": 9.0,
+      "p75": 21.0,
+      "p90": 40.0,
+      "p95": 64.0
+    },
+    "same_day_repeat_trade_pct": 6.79,
+    "client_type_counts": {
+      "私募证券基金": 138,
+      "QFII": 30,
+      "产业客户": 21,
+      "信托": 19,
+      "公募专户": 15,
+      "券商资管": 14,
+      "期货资管": 12,
+      "银行理财子": 12,
+      "保险资管": 9
+    },
+    "product_type_counts_window": {
+      "收益互换": 2855,
+      "香草期权": 2025,
+      "雪球": 1629,
+      "价差期权": 1340,
+      "跨境收益互换": 855,
+      "凤凰": 834
+    },
+    "currency_counts_window": {
+      "CNY": 8683,
+      "USD": 584,
+      "HKD": 271
+    },
+    "tenor_months_counts_window": {
+      "1": 1165,
+      "3": 2570,
+      "6": 2184,
+      "12": 2351,
+      "24": 1268
+    },
+    "trade_status_counts_all": {
+      "MATURED": 5828,
+      "TERMINATED": 2135,
+      "KNOCKED_OUT": 1835,
+      "LIVE": 617,
+      "CANCELLED": 144,
+      "TRANSFERRED": 9
+    },
+    "monthly_active_trading_accounts_range": {
+      "min": 50,
+      "median": 67.0,
+      "max": 89
+    }
+  }
+}

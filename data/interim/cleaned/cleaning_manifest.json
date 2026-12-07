@@ -1,0 +1,23 @@
+{
+  "source_as_of_date": "2026-09-30",
+  "observation_start": "2022-01-04",
+  "rules_applied": {
+    "DQ-05_legacy_merges": {
+      "raw_accounts": 270,
+      "merged_entities": 265,
+      "legacy_links": 5
+    },
+    "DQ-02_duplicate_events_removed": 154,
+    "DQ-01_sys_b_unit_corrections": 285,
+    "DQ-07_cancelled_trades_flagged": 144,
+    "DQ-03_reconstructed_orphan_trades": 39,
+    "DQ-04_pre_window_matured_removed": 1,
+    "DQ-08_extra_aux_accounts_excluded": 58
+  },
+  "post_clean_verification": {
+    "total_trades_verified": 10607,
+    "step_mismatches": 0,
+    "live_status_errors": 0,
+    "non_live_status_errors": 0
+  }
+}

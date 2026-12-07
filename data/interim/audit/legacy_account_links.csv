@@ -1,0 +1,6 @@
+account_id,legacy_account_id,manager_id,client_type,account_open_date,business_permission_status,client_rating_current,legacy_exists_in_accounts,legacy_manager_id,same_manager,legacy_open_date,legacy_permission,legacy_client_type,new_first_trade,new_last_trade,legacy_first_trade,legacy_last_trade,legacy_last_event,new_first_event
+C91130,C54590,M4460,产业客户,2024-11-27,正常,C,True,M4460,True,2021-01-04,关停,产业客户,2025-10-20,2026-06-09,2021-12-28,2021-12-28,2022-06-28,2025-10-20
+C29633,C14279,M2126,QFII,2023-01-09,正常,A,True,M2126,True,2018-10-22,关停,QFII,2023-01-09,2026-09-18,2021-01-05,2022-09-13,2023-01-09,2023-01-09
+C51926,C25252,M6659,私募证券基金,2024-04-17,正常,A,True,M6659,True,2016-07-23,关停,私募证券基金,2024-04-17,2026-03-27,2021-01-08,2024-03-27,2024-04-17,2024-04-17
+C69458,C46833,M9792,私募证券基金,2025-04-08,正常,B,True,M9792,True,2017-06-18,关停,私募证券基金,2025-04-08,2026-04-20,2021-10-25,2025-01-08,2025-04-08,2025-04-08
+C48465,C97875,M4459,公募专户,2024-07-22,关停,C,True,M4459,True,2017-04-24,关停,公募专户,2025-01-14,2025-01-14,2021-10-27,2022-11-14,2023-05-15,2025-01-14
