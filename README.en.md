@@ -31,26 +31,34 @@ OTC_Client_Analytics/
 ├── pyproject.toml                 # Python package metadata and dependencies
 ├── requirements.txt               # Pip requirements list
 ├── .gitignore                     # Git ignore rules
-├── configs/                       # Methodology & model parameter configs (for reproducible reruns)
+├── configs/
+│   └── baseline.yaml              # Baseline methodology & parameters (reproducible via --config)
 ├── data/
 │   ├── raw/                       # Raw datasets & data dictionary (strictly read-only, version-controlled)
-│   ├── interim/                   # Cleaned intermediate datasets (version-controlled, reproducible from raw)
-│   └── processed/                 # Analysis-ready panels & features (version-controlled, reproducible from raw)
+│   ├── interim/
+│   │   ├── audit/                 # Full raw-data audit tables & anomaly extracts
+│   │   └── cleaned/               # Standalone cleaned data copies & objective monthly behavior panel
+│   └── processed/                 # State panel, sojourn spells, and anonymized case index
 ├── src/
 │   └── otc_client_analytics/      # Core reusable Python package
-│       ├── config.py              # Project paths and base settings
-│       ├── data/                  # Data ingestion, integrity checks, and standardization
-│       ├── states/                # State definitions, distributions, sojourn times, and transition matrices
+│       ├── config.py              # Project paths and YAML config loader
+│       ├── data/                  # Data ingestion, audit, standardization, and behavior panel
+│       ├── states/                # State definitions, distributions, KM sojourn times, and transitions
 │       ├── models/                # Advanced state models, transition prediction, and driver analysis
-│       ├── validation/            # Uncertainty quantification, robustness checks, and model evaluation
-│       └── visualization/         # Standardized charts and client timeline plots
-├── scripts/                       # End-to-end reproducible CLI entry points
+│       ├── validation/            # Cluster Bootstrap CIs, sensitivity suite, and boundary diagnostics
+│       └── visualization/         # Standardized charts and anonymized client timeline plots
+├── scripts/
+│   ├── run_data_audit.py          # Full raw-data audit CLI
+│   ├── run_cleaning.py            # Standalone cleaned-copy generator CLI
+│   └── run_baseline.py            # End-to-end reproducible baseline CLI
 ├── notebooks/                     # Exploratory notebooks (scratch only; reusable logic lives in src/)
-├── tests/                         # Setup, data integrity, and methodology regression tests
-├── docs/                          # Methodology specs, data quality log, and validation notes
+├── tests/                         # Setup, reconciliation, and baseline invariant unit tests
+├── docs/
+│   ├── data_audit_log.md          # Data quality audit & anomaly registry (DQ-01 to DQ-09)
+│   └── methodology_baseline.md    # Methodology specification & baseline findings
 └── reports/                       # Final report, presentation materials, and exported outputs
-    ├── figures/                   # Exported figures
-    └── tables/                    # Exported summary tables
+    ├── figures/                   # Exported figures (fig01 to fig05)
+    └── tables/                    # Exported summary & diagnostic tables
 ```
 
 ### Raw Data Inventory (`data/raw/`, Read-Only)

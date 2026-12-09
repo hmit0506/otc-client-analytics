@@ -31,26 +31,34 @@ OTC_Client_Analytics/
 ├── pyproject.toml                 # Python 项目配置与依赖声明
 ├── requirements.txt               # 依赖清单
 ├── .gitignore                     # Git 忽略规则
-├── configs/                       # 分析口径与模型参数配置（支持参数化重算）
+├── configs/
+│   └── baseline.yaml              # 基础版口径与参数配置（支持 --config 参数化重算）
 ├── data/
 │   ├── raw/                       # 原始数据与《数据说明.xlsx》（严格只读，纳入版本控制）
-│   ├── interim/                   # 清洗与标准化中间数据（纳入版本控制，且可由 raw 复现）
-│   └── processed/                 # 分析与建模用特征及面板数据（纳入版本控制，且可由 raw 复现）
+│   ├── interim/
+│   │   ├── audit/                 # 原始数据全量审计附表与异常明细
+│   │   └── cleaned/               # 独立标准化清洗副本与客观月度行为面板
+│   └── processed/                 # 状态面板、停留片段（Spells）与案例索引
 ├── src/
 │   └── otc_client_analytics/      # 核心可复用 Python 包
-│       ├── config.py              # 路径与基础配置
-│       ├── data/                  # 原始数据加载、一致性校验与口径标准化
-│       ├── states/                # 客户状态定义、分布、停留时间与迁移矩阵
+│       ├── config.py              # 路径与 YAML 配置加载
+│       ├── data/                  # 原始数据加载、审计、标准化清洗与行为面板
+│       ├── states/                # 客户状态定义、分布、停留时间(KM)与迁移矩阵
 │       ├── models/                # 进阶状态建模、迁移预测与影响因素分析
-│       ├── validation/            # 不确定性估计、稳健性检验与模型评估
+│       ├── validation/            # Cluster Bootstrap 不确定性、敏感性与边界诊断
 │       └── visualization/         # 图表与匿名客户案例时间线可视化
-├── scripts/                       # 端到端可复现运行入口脚本
+├── scripts/
+│   ├── run_data_audit.py          # 全量数据审计入口
+│   ├── run_cleaning.py            # 独立清洗副本生成入口
+│   └── run_baseline.py            # 基础版端到端复现入口
 ├── notebooks/                     # 探索性分析 Notebook（仅作辅助草稿，核心逻辑沉淀于 src/）
-├── tests/                         # 环境、数据一致性与口径回归测试
-├── docs/                          # 口径说明、数据异常清单与验证文档
+├── tests/                         # 环境、清洗钩稽与基础版核心不变量单元测试
+├── docs/
+│   ├── data_audit_log.md          # 数据质量审计与异常清单（DQ-01 ～ DQ-09）
+│   └── methodology_baseline.md    # 口径说明与基础版分析结果
 └── reports/                       # 终期报告、答辩材料及导出产物
-    ├── figures/                   # 导出图表
-    └── tables/                    # 导出统计表
+    ├── figures/                   # 导出图表（fig01 ～ fig05）
+    └── tables/                    # 导出统计与诊断表
 ```
 
 ### 原始数据清单（`data/raw/`，只读）

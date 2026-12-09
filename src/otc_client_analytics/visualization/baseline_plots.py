@@ -64,14 +64,14 @@ def plot_state_distribution_over_time(
     fig, axes = plt.subplots(1, 2, figsize=(14.5, 5.4), sharex=True)
 
     axes[0].stackplot(dates, counts_mat, labels=labels, colors=colors, alpha=0.90)
-    axes[0].set_title("各状态月度客户数量演变（户）", fontsize=12, fontweight="bold", pad=10)
+    axes[0].set_title("各状态月度客户数量演变（户）", fontsize=12, fontweight="semibold", pad=10)
     axes[0].set_ylabel("已开户实体数（户）", fontsize=10)
     axes[0].xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
     axes[0].xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
     axes[0].tick_params(axis="x", rotation=30)
 
     axes[1].stackplot(dates, shares_mat, labels=labels, colors=colors, alpha=0.90)
-    axes[1].set_title("各状态月度客户占比演变（%）", fontsize=12, fontweight="bold", pad=10)
+    axes[1].set_title("各状态月度客户占比演变（%）", fontsize=12, fontweight="semibold", pad=10)
     axes[1].set_ylabel("占比（%）", fontsize=10)
     axes[1].set_ylim(0, 100)
     axes[1].xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
@@ -100,7 +100,7 @@ def plot_state_distribution_over_time(
     fig.suptitle(
         "场外衍生品客户状态月度分布演变（2022-01 ～ 2026-09）",
         fontsize=13.5,
-        fontweight="bold",
+        fontweight="semibold",
         y=1.05,
     )
     fig.text(0.5, -0.02, latest_summary, ha="center", fontsize=9.5, color="#334155")
@@ -154,14 +154,14 @@ def plot_transition_matrix_heatmap(
 
     ax.set_xticks(range(k))
     ax.set_yticks(range(k))
-    ax.set_xticklabels(short_x, fontsize=10.5, fontweight="bold")
+    ax.set_xticklabels(short_x, fontsize=10.5, fontweight="semibold")
     ax.set_yticklabels(short_y, fontsize=10)
-    ax.set_xlabel(f"t + {step_months} 月目标状态", fontsize=11, fontweight="bold", labelpad=10)
-    ax.set_ylabel("t 月起始状态（N=总转移次，U=客户数）", fontsize=11, fontweight="bold", labelpad=10)
+    ax.set_xlabel(f"t + {step_months} 月目标状态", fontsize=11, fontweight="semibold", labelpad=10)
+    ax.set_ylabel("t 月起始状态（N=总转移次，U=客户数）", fontsize=11, fontweight="semibold", labelpad=10)
     ax.set_title(
         f"{step_months} 个月期客户状态经验迁移矩阵（含客户级 Cluster Bootstrap 95% CI）",
         fontsize=12.5,
-        fontweight="bold",
+        fontweight="semibold",
         pad=14,
     )
     ax.grid(False)
@@ -233,9 +233,9 @@ def plot_sojourn_km_curves(
     ax.axhline(50.0, color="#94A3B8", linestyle=":", linewidth=1.2, label="50% 留存参考线（中位停留时间）")
     ax.set_xlim(0, 36)
     ax.set_ylim(0, 103)
-    ax.set_xlabel("进入该状态后的停留时长（月）", fontsize=11, fontweight="bold")
-    ax.set_ylabel("仍留在该状态的 KM 概率（%）", fontsize=11, fontweight="bold")
-    ax.set_title("各客户状态停留时间 Kaplan-Meier 留存曲线（仅新进入片段，含 95% CI）", fontsize=12.5, fontweight="bold", pad=12)
+    ax.set_xlabel("进入该状态后的停留时长（月）", fontsize=11, fontweight="semibold")
+    ax.set_ylabel("仍留在该状态的 KM 概率（%）", fontsize=11, fontweight="semibold")
+    ax.set_title("各客户状态停留时间 Kaplan-Meier 留存曲线（仅新进入片段，含 95% CI）", fontsize=12.5, fontweight="semibold", pad=12)
     ax.legend(
         loc="center right",
         bbox_to_anchor=(0.99, 0.56),
@@ -436,7 +436,7 @@ def plot_anonymized_client_timelines(
                 f"账户迁户日\n({case['migration_date']})",
                 color="#6D28D9",
                 fontsize=8.5,
-                fontweight="bold",
+                fontweight="semibold",
                 bbox={"boxstyle": "round,pad=0.25", "facecolor": "white", "alpha": 0.85, "edgecolor": "#7C3AED"},
             )
 
@@ -445,7 +445,7 @@ def plot_anonymized_client_timelines(
         ax.set_title(
             f"{case['alias']}｜{case['archetype']}（客户类型：{ctype}，累计有效新开仓 {int(new_cnt.sum())} 笔）",
             fontsize=11,
-            fontweight="bold",
+            fontweight="semibold",
             loc="left",
             pad=6,
         )
@@ -477,7 +477,7 @@ def plot_anonymized_client_timelines(
         frameon=False,
         fontsize=9,
     )
-    fig.suptitle("典型匿名客户生命周期行为与状态轨迹抽查（2022-01 ～ 2026-09）", fontsize=13.5, fontweight="bold", y=1.03)
+    fig.suptitle("典型匿名客户生命周期行为与状态轨迹抽查（2022-01 ～ 2026-09）", fontsize=13.5, fontweight="semibold", y=1.03)
     fig.tight_layout(rect=[0, 0, 1, 0.94])
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, bbox_inches="tight")
@@ -520,10 +520,10 @@ def plot_sensitivity_comparison(
             ax.text(b.get_x() + b.get_width() / 2.0, v + 1.0, f"{v:.1f}%", ha="center", va="bottom", fontsize=8)
 
     ax.set_xticks(x)
-    ax.set_xticklabels([m[1] for m in metrics], fontsize=10, fontweight="bold")
+    ax.set_xticklabels([m[1] for m in metrics], fontsize=10, fontweight="semibold")
     ax.set_ylabel("百分比（%）", fontsize=10.5)
     ax.set_ylim(0, 102)
-    ax.set_title("关键口径敏感性对比：核心状态占比与迁移概率稳健性", fontsize=12.5, fontweight="bold", pad=12)
+    ax.set_title("关键口径敏感性对比：核心状态占比与迁移概率稳健性", fontsize=12.5, fontweight="semibold", pad=12)
     ax.legend(loc="upper right", frameon=True, facecolor="white", fontsize=9)
     fig.tight_layout()
     output_path.parent.mkdir(parents=True, exist_ok=True)
