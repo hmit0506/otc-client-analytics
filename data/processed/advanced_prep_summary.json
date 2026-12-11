@@ -1,0 +1,72 @@
+{
+  "config_name": "advanced_supervised_transition_v1",
+  "feature_panel_shape": [
+    12110,
+    65
+  ],
+  "total_features": 34,
+  "any_feature_nulls": 0,
+  "any_feature_infs": 0,
+  "m0_overall": [
+    {
+      "model": "M0_markov_baseline",
+      "horizon_m": 1,
+      "n_obs": 6532,
+      "unique_entities": 265,
+      "log_loss": 0.26245,
+      "log_loss_se": 0.01381,
+      "log_loss_ci_low": 0.23504,
+      "log_loss_ci_high": 0.28835,
+      "brier_score": 0.1301,
+      "brier_se": 0.00749,
+      "brier_ci_low": 0.11525,
+      "brier_ci_high": 0.14412,
+      "accuracy_pct": 92.51,
+      "ece": 0.00961
+    },
+    {
+      "model": "M0_markov_baseline",
+      "horizon_m": 3,
+      "n_obs": 6416,
+      "unique_entities": 263,
+      "log_loss": 0.47311,
+      "log_loss_se": 0.02334,
+      "log_loss_ci_low": 0.42679,
+      "log_loss_ci_high": 0.52235,
+      "brier_score": 0.26112,
+      "brier_se": 0.01416,
+      "brier_ci_low": 0.23315,
+      "brier_ci_high": 0.29092,
+      "accuracy_pct": 80.78,
+      "ece": 0.0219
+    }
+  ],
+  "m0_alerts_3m": [
+    {
+      "model": "M0_markov_baseline",
+      "task": "downgrade_to_empty_3m",
+      "n_obs": 3007,
+      "unique_entities": 186,
+      "positive_count": 340,
+      "positive_rate_pct": 11.31,
+      "pr_auc": 0.2487,
+      "auroc": 0.6922,
+      "brier_binary": 0.0948,
+      "top20_capture_pct": 47.37,
+      "top20_lift": 2.368
+    },
+    {
+      "model": "M0_markov_baseline",
+      "task": "reactivate_to_active_3m",
+      "n_obs": 3255,
+      "unique_entities": 188,
+      "positive_count": 117,
+      "positive_rate_pct": 3.59,
+      "pr_auc": 0.0469,
+      "auroc": 0.5461,
+      "brier_binary": 0.0346,
+      "top20_capture_pct": 37.75,
+      "top20_lift": 1.888
+    }
+  ]
+}

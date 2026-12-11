@@ -1,0 +1,3 @@
+model,horizon_m,n_obs,unique_entities,log_loss,log_loss_se,log_loss_ci_low,log_loss_ci_high,brier_score,brier_se,brier_ci_low,brier_ci_high,accuracy_pct,ece
+M0_markov_baseline,1,6532,265,0.26245,0.01381,0.23504,0.28835,0.1301,0.00749,0.11525,0.14412,92.51,0.00961
+M0_markov_baseline,3,6416,263,0.47311,0.02334,0.42679,0.52235,0.26112,0.01416,0.23315,0.29092,80.78,0.0219

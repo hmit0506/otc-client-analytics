@@ -1,0 +1,127 @@
+# 第 2 周进阶版：预先锁定的预测目标、样本外滚动切分、评价指标与特征配置
+version: "1.0"
+name: "advanced_supervised_transition_v1"
+
+# 继承第 1 周基础版状态口径（严禁在模型比较阶段静默修改状态定义）
+baseline_config: "configs/baseline.yaml"
+
+targets:
+  horizons_months: [1, 3]
+  primary_horizon: 1
+  business_horizon: 3
+  # 业务二分类预警目标（基于 business_horizon = 3 个月）
+  downgrade_alert:
+    origin_states: ["S1_活跃交易", "S2_存续观望"]
+    positive_dest_states: ["S3_短期休眠", "S4_深度沉睡"]
+  reactivation_alert:
+    origin_states: ["S3_短期休眠", "S4_深度沉睡"]
+    positive_dest_states: ["S1_活跃交易"]
+
+validation:
+  strategy: "expanding_window_walk_forward"
+  # 严格防跨期标签泄露：每折训练集仅使用 target_ym <= train_target_end_ym 的样本对，
+  # 测试集评估 target_ym 落在 [test_target_start_ym, test_target_end_ym] 的全部样本外预测。
+  folds:
+    - name: "fold1_2024H2"
+      train_target_end_ym: "2024-06"
+      test_target_start_ym: "2024-07"
+      test_target_end_ym: "2024-12"
+    - name: "fold2_2025H1"
+      train_target_end_ym: "2024-12"
+      test_target_start_ym: "2025-01"
+      test_target_end_ym: "2025-06"
+    - name: "fold3_2025H2"
+      train_target_end_ym: "2025-06"
+      test_target_start_ym: "2025-07"
+      test_target_end_ym: "2025-12"
+    - name: "fold4_2026H1"
+      train_target_end_ym: "2025-12"
+      test_target_start_ym: "2026-01"
+      test_target_end_ym: "2026-06"
+    - name: "fold5_2026Q3"
+      train_target_end_ym: "2026-06"
+      test_target_start_ym: "2026-07"
+      test_target_end_ym: "2026-09"
+  # 配对 Cluster Bootstrap 显著性检验参数（以客户实体为整簇抽样单位）
+  bootstrap_resamples: 1000
+  bootstrap_seed: 42
+  ci_level: 0.95
+
+metrics:
+  multiclass_primary: "log_loss"
+  multiclass_secondary: ["brier_score", "ece", "accuracy"]
+  binary_primary: "pr_auc"
+  binary_secondary: ["auroc", "top20_lift"]
+
+models:
+  m0_markov:
+    smoothing_alpha: 0.001
+  m1_semi_markov:
+    feature_blocks: ["state_clock"]
+    c_grid: [0.05, 0.2, 1.0, 5.0]
+  m2_behavioral_logit:
+    feature_blocks:
+      - "state_clock"
+      - "maturity_schedule"
+      - "trading_momentum"
+      - "lifecycle_stress"
+      - "product_and_history"
+    c_grid: [0.02, 0.1, 0.5, 2.0, 10.0]
+  m3_gbdt_calibrated:
+    feature_blocks:
+      - "state_clock"
+      - "maturity_schedule"
+      - "trading_momentum"
+      - "lifecycle_stress"
+      - "product_and_history"
+    max_depth: 3
+    learning_rate: 0.05
+    max_iter: 150
+    min_samples_leaf: 30
+    l2_regularization: 5.0
+
+feature_blocks:
+  state_clock:
+    - "spell_age_months"
+    - "log_spell_age"
+    - "is_left_censored_spell"
+    - "months_since_last_new_trade_filled"
+    - "zero_position_streak_months"
+    - "s3_approaching_cap"
+    - "s1_expiring_window"
+  maturity_schedule:
+    - "maturing_notional_share_1m"
+    - "maturing_notional_share_3m"
+    - "maturing_contract_share_3m"
+    - "weighted_avg_remaining_months"
+    - "all_positions_mature_within_3m"
+  trading_momentum:
+    - "new_trade_count_1m"
+    - "new_trade_count_3m"
+    - "new_trade_count_6m"
+    - "new_trade_count_prev_3m"
+    - "trade_count_momentum_3m"
+    - "log_outstanding_notional_cny"
+    - "notional_vs_hist_peak_ratio"
+    - "log_new_notional_3m"
+    - "live_contract_count"
+  lifecycle_stress:
+    - "ki_live_notional_share"
+    - "ki_live_contract_count"
+    - "early_term_count_3m"
+    - "partial_unwind_count_3m"
+    - "knock_out_count_3m"
+    - "maturity_count_3m"
+    - "runoff_event_count_3m"
+    - "net_trade_minus_runoff_3m"
+  product_and_history:
+    - "structured_product_share_12m"
+    - "swap_product_share_12m"
+    - "option_product_share_12m"
+    - "hist_dormant_spells_count"
+    - "account_tenure_months"
+
+outputs:
+  processed_dir: "data/processed"
+  tables_dir: "reports/tables"
+  figures_dir: "reports/figures"
