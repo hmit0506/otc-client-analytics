@@ -1,0 +1,9 @@
+model,task,n_obs,unique_entities,positive_count,positive_rate_pct,pr_auc,auroc,brier_binary,top20_capture_pct,top20_lift,delta_brier_vs_m0,sig_brier_better_m0,delta_brier_vs_m1,sig_brier_better_m1
+M0_markov_baseline,downgrade_to_empty_3m,3007,186,340,11.31,0.2487,0.6922,0.0948,47.37,2.368,0.0,False,0.0107,False
+M0_markov_baseline,reactivate_to_active_3m,3255,188,117,3.59,0.0469,0.5461,0.0346,37.75,1.888,0.0,False,-0.00055,False
+M1_semi_markov_clock,downgrade_to_empty_3m,3007,186,340,11.31,0.3883,0.8027,0.0841,54.12,2.706,-0.0107,True,0.0,False
+M1_semi_markov_clock,reactivate_to_active_3m,3255,188,117,3.59,0.0643,0.6454,0.0352,40.17,2.009,0.00055,False,0.0,False
+M2_behavioral_logit,downgrade_to_empty_3m,3007,186,340,11.31,0.6063,0.9015,0.0656,75.29,3.765,-0.02922,True,-0.01852,True
+M2_behavioral_logit,reactivate_to_active_3m,3255,188,117,3.59,0.0711,0.6265,0.0369,40.17,2.009,0.00225,False,0.00169,False
+M3_gbdt_calibrated,downgrade_to_empty_3m,3007,186,340,11.31,0.6205,0.9001,0.0645,75.0,3.75,-0.03034,True,-0.01964,True
+M3_gbdt_calibrated,reactivate_to_active_3m,3255,188,117,3.59,0.0873,0.6469,0.0345,40.17,2.009,-0.00012,False,-0.00068,False

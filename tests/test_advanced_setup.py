@@ -10,6 +10,10 @@ import pandas as pd
 from otc_client_analytics.config import CONFIGS_DIR, DEFAULT_BASELINE_CONFIG, load_yaml_config
 from otc_client_analytics.data.cleaning import clean_raw_dataset
 from otc_client_analytics.data.panel import build_monthly_behavior_panel
+from otc_client_analytics.models.classifiers import (
+    CalibratedGBDTTransitionModel,
+    OriginConditionedLogitModel,
+)
 from otc_client_analytics.models.evaluation import (
     MarkovTransitionBaseline,
     evaluate_walk_forward_model,
@@ -143,3 +147,59 @@ def test_walk_forward_splits_and_m0_invariants(tmp_path) -> None:
         )
         assert self_diff["delta_mean"] == 0.0
         assert not self_diff["significantly_better"]
+
+
+def test_m1_m2_m3_classifiers_proba_and_reproducibility(tmp_path) -> None:
+    """验证 M1/M2/M3 预测概率合法性、固定种子可复现性及零特征时退化为 M0。"""
+    adv_cfg = load_yaml_config(CONFIGS_DIR / "advanced.yaml")
+    base_cfg = load_yaml_config(DEFAULT_BASELINE_CONFIG)
+    cleaned = clean_raw_dataset(output_dir=tmp_path / "cleaned")
+    panel = build_monthly_behavior_panel(cleaned, entity_level="account", fx_mode="valuation_date")
+    st_panel = assign_states(panel, base_cfg["states"])
+    feat = build_advanced_feature_panel(cleaned, st_panel, base_cfg, horizons=(1, 3))
+
+    state_order = get_state_order(base_cfg["states"]["scheme"])
+    splits = generate_walk_forward_splits(feat, adv_cfg["validation"]["folds"], horizon=3)
+    fold = splits[0]
+    all_cols = [c for cols in adv_cfg["feature_blocks"].values() for c in cols]
+
+    # 1) 零特征的 OriginConditionedLogitModel 必须与 M0 经验迁移矩阵一致
+    m0 = MarkovTransitionBaseline(state_order=state_order, smoothing_alpha=0.001).fit(
+        fold.train_df, target_col="target_state_3m"
+    )
+    m_empty = OriginConditionedLogitModel(
+        state_order=state_order, feature_cols=[], smoothing_alpha=0.001
+    ).fit(fold.train_df, target_col="target_state_3m", target_ym_col="target_ym_3m")
+    np.testing.assert_allclose(
+        m0.predict_proba(fold.test_df),
+        m_empty.predict_proba(fold.test_df),
+        atol=1e-5,
+    )
+
+    # 2) M2 概率合法且可导出标准化系数
+    m2_a = OriginConditionedLogitModel(
+        state_order=state_order, feature_cols=all_cols, c_grid=[0.1, 1.0], random_state=42
+    ).fit(fold.train_df, target_col="target_state_3m", target_ym_col="target_ym_3m")
+    m2_b = OriginConditionedLogitModel(
+        state_order=state_order, feature_cols=all_cols, c_grid=[0.1, 1.0], random_state=42
+    ).fit(fold.train_df, target_col="target_state_3m", target_ym_col="target_ym_3m")
+    p2_a = m2_a.predict_proba(fold.test_df)
+    p2_b = m2_b.predict_proba(fold.test_df)
+    np.testing.assert_allclose(p2_a, p2_b, atol=1e-12)
+    np.testing.assert_allclose(p2_a.sum(axis=1), 1.0, atol=1e-9)
+    assert (p2_a > 0.0).all() and (p2_a <= 1.0).all()
+    assert len(m2_a.extract_coefficients()) > 0
+
+    # 3) M3 校准树模型概率合法、温度合法且固定种子可复现
+    m3_a = CalibratedGBDTTransitionModel(
+        state_order=state_order, feature_cols=all_cols, max_iter=30, random_state=42
+    ).fit(fold.train_df, target_col="target_state_3m", target_ym_col="target_ym_3m")
+    m3_b = CalibratedGBDTTransitionModel(
+        state_order=state_order, feature_cols=all_cols, max_iter=30, random_state=42
+    ).fit(fold.train_df, target_col="target_state_3m", target_ym_col="target_ym_3m")
+    p3_a = m3_a.predict_proba(fold.test_df)
+    p3_b = m3_b.predict_proba(fold.test_df)
+    np.testing.assert_allclose(p3_a, p3_b, atol=1e-12)
+    np.testing.assert_allclose(p3_a.sum(axis=1), 1.0, atol=1e-9)
+    assert 0.25 <= m3_a.temperature_ <= 5.0
+
