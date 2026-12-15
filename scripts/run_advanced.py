@@ -39,6 +39,13 @@ from otc_client_analytics.models.features import (
     summarize_feature_health,
 )
 from otc_client_analytics.states.definitions import assign_states, get_state_order
+from otc_client_analytics.visualization.advanced_plots import (
+    plot_anonymized_early_warning_cases,
+    plot_downgrade_alert_diagnostics,
+    plot_model_ablation_and_blocks,
+    plot_origin_state_gain_breakdown,
+    select_early_warning_cases,
+)
 
 DEFAULT_ADVANCED_CONFIG: Path = CONFIGS_DIR / "advanced.yaml"
 
@@ -485,8 +492,79 @@ def run_advanced_compare(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> d
     return summary
 
 
+def run_advanced_plots(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> dict[str, Any]:
+    """阶段 C：基于已生成的样本外 OOF 与对比结果表绘制 4 张第 2 周核心图表。"""
+    adv_cfg = load_yaml_config(config_path)
+    base_cfg = load_yaml_config(adv_cfg["baseline_config"])
+    out_cfg = adv_cfg["outputs"]
+    tgt_cfg = adv_cfg["targets"]
+
+    processed_dir = _resolve_dir(out_cfg["processed_dir"])
+    tables_dir = _resolve_dir(out_cfg["tables_dir"])
+    figures_dir = _resolve_dir(out_cfg["figures_dir"])
+    figures_dir.mkdir(parents=True, exist_ok=True)
+
+    id_col = "entity_id" if base_cfg["data"]["entity_level"] == "account" else "manager_id"
+    state_order = get_state_order(base_cfg["states"]["scheme"])
+
+    overall_df = pd.read_csv(tables_dir / "advanced_model_comparison_overall.csv")
+    by_origin_df = pd.read_csv(tables_dir / "advanced_model_comparison_by_origin.csv")
+    ablation_df = pd.read_csv(tables_dir / "advanced_feature_block_ablation.csv")
+    feature_panel = pd.read_csv(processed_dir / "client_monthly_features.csv")
+
+    oof_3m_map = {
+        m: pd.read_csv(processed_dir / f"oof_{m}_3m.csv")
+        for m in (
+            "M0_markov_baseline",
+            "M1_semi_markov_clock",
+            "M2_behavioral_logit",
+            "M3_gbdt_calibrated",
+        )
+    }
+
+    plot_model_ablation_and_blocks(
+        overall_df, ablation_df, figures_dir / "fig06_advanced_model_ablation.png"
+    )
+    plot_origin_state_gain_breakdown(
+        by_origin_df, state_order, figures_dir / "fig07_origin_state_gain_breakdown.png"
+    )
+    plot_downgrade_alert_diagnostics(
+        oof_3m_map,
+        origin_states=tgt_cfg["downgrade_alert"]["origin_states"],
+        positive_dest_states=tgt_cfg["downgrade_alert"]["positive_dest_states"],
+        output_path=figures_dir / "fig08_downgrade_alert_pr_lift_calibration.png",
+    )
+
+    cases = select_early_warning_cases(
+        feature_panel=feature_panel,
+        oof_m0_3m=oof_3m_map["M0_markov_baseline"],
+        oof_m2_3m=oof_3m_map["M2_behavioral_logit"],
+        id_col=id_col,
+    )
+    pd.DataFrame(cases).to_csv(processed_dir / "advanced_early_warning_cases.csv", index=False)
+    plot_anonymized_early_warning_cases(
+        feature_panel=feature_panel,
+        oof_m0_3m=oof_3m_map["M0_markov_baseline"],
+        oof_m2_3m=oof_3m_map["M2_behavioral_logit"],
+        cases=cases,
+        state_order=state_order,
+        output_path=figures_dir / "fig09_anonymized_early_warning_cases.png",
+        id_col=id_col,
+    )
+
+    return {
+        "figures_generated": [
+            "fig06_advanced_model_ablation.png",
+            "fig07_origin_state_gain_breakdown.png",
+            "fig08_downgrade_alert_pr_lift_calibration.png",
+            "fig09_anonymized_early_warning_cases.png",
+        ],
+        "early_warning_cases": cases,
+    }
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="运行第 2 周进阶版特征、验证与四级模型对比流水线")
+    parser = argparse.ArgumentParser(description="运行第 2 周进阶版特征、验证、对比与图表流水线")
     parser.add_argument(
         "--config",
         type=Path,
@@ -495,18 +573,26 @@ def main() -> None:
     )
     parser.add_argument(
         "--stage",
-        choices=["prep", "compare"],
-        default="compare",
-        help="运行阶段：prep（阶段 A：特征+M0基准）| compare（阶段 B：M0/M1/M2/M3 消融与显著性对比）",
+        choices=["prep", "compare", "plot", "full"],
+        default="full",
+        help="运行阶段：prep（特征+M0）| compare（四级消融）| plot（重绘4图）| full（端到端全流程）",
     )
     args = parser.parse_args()
 
     if args.stage == "prep":
         summary = run_advanced_prep(config_path=args.config)
         print("第 2 周阶段 A 执行完毕：")
-    else:
+    elif args.stage == "compare":
         summary = run_advanced_compare(config_path=args.config)
         print("第 2 周阶段 B 执行完毕：")
+    elif args.stage == "plot":
+        summary = run_advanced_plots(config_path=args.config)
+        print("第 2 周阶段 C 图表生成完毕：")
+    else:
+        cmp_summary = run_advanced_compare(config_path=args.config)
+        plot_summary = run_advanced_plots(config_path=args.config)
+        summary = {"compare": cmp_summary, "plots": plot_summary}
+        print("第 2 周全流程执行完毕：")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
 

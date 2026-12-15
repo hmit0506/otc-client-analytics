@@ -32,33 +32,36 @@ OTC_Client_Analytics/
 ├── requirements.txt               # Pip requirements list
 ├── .gitignore                     # Git ignore rules
 ├── configs/
-│   └── baseline.yaml              # Baseline methodology & parameters (reproducible via --config)
+│   ├── baseline.yaml              # Baseline methodology & parameters (reproducible via --config)
+│   └── advanced.yaml              # Advanced targets, walk-forward splits, metrics, and feature blocks
 ├── data/
 │   ├── raw/                       # Raw datasets & data dictionary (strictly read-only, version-controlled)
 │   ├── interim/
 │   │   ├── audit/                 # Full raw-data audit tables & anomaly extracts
 │   │   └── cleaned/               # Standalone cleaned data copies & objective monthly behavior panel
-│   └── processed/                 # State panel, sojourn spells, and anonymized case index
+│   └── processed/                 # State panel, 34-feature panel, OOF predictions, and case indices
 ├── src/
 │   └── otc_client_analytics/      # Core reusable Python package
 │       ├── config.py              # Project paths and YAML config loader
 │       ├── data/                  # Data ingestion, audit, standardization, and behavior panel
 │       ├── states/                # State definitions, distributions, KM sojourn times, and transitions
-│       ├── models/                # Advanced state models, transition prediction, and driver analysis
+│       ├── models/                # Zero-leakage features, walk-forward evaluator, and M0-M3 models
 │       ├── validation/            # Cluster Bootstrap CIs, sensitivity suite, and boundary diagnostics
-│       └── visualization/         # Standardized charts and anonymized client timeline plots
+│       └── visualization/         # Baseline & advanced charts and anonymized client timeline plots
 ├── scripts/
 │   ├── run_data_audit.py          # Full raw-data audit CLI
 │   ├── run_cleaning.py            # Standalone cleaned-copy generator CLI
-│   └── run_baseline.py            # End-to-end reproducible baseline CLI
+│   ├── run_baseline.py            # End-to-end reproducible baseline CLI
+│   └── run_advanced.py            # End-to-end advanced feature, M0-M3 ablation, and plotting CLI
 ├── notebooks/                     # Exploratory notebooks (scratch only; reusable logic lives in src/)
-├── tests/                         # Setup, reconciliation, and baseline invariant unit tests
+├── tests/                         # Setup, reconciliation, anti-leakage causality, and model tests
 ├── docs/
 │   ├── data_audit_log.md          # Data quality audit & anomaly registry (DQ-01 to DQ-09)
-│   └── methodology_baseline.md    # Methodology specification & baseline findings
+│   ├── methodology_baseline.md    # Methodology specification & baseline findings
+│   └── methodology_advanced.md    # Advanced methodology & walk-forward comparison report
 └── reports/                       # Final report, presentation materials, and exported outputs
-    ├── figures/                   # Exported figures (fig01 to fig05)
-    └── tables/                    # Exported summary & diagnostic tables
+    ├── figures/                   # Exported figures (baseline fig01-fig05, advanced fig06-fig09)
+    └── tables/                    # Exported summary, ablation, and diagnostic tables
 ```
 
 ### Raw Data Inventory (`data/raw/`, Read-Only)
@@ -131,6 +134,10 @@ python scripts/run_cleaning.py
 # 3. Run full baseline pipeline: state panel, distributions, KM sojourn times, transition matrices,
 #    entity-level Cluster Bootstrap CIs, sensitivity suite, diagnostics, and charts
 python scripts/run_baseline.py --config configs/baseline.yaml
+
+# 4. Run full advanced pipeline: 34 causal features, 5-fold walk-forward M0-M3 ablation,
+#    paired Cluster Bootstrap significance tests, and advanced diagnostic figures
+python scripts/run_advanced.py --config configs/advanced.yaml --stage full
 ```
 
 To recalculate under alternative assumptions (e.g., `entity_level: manager`, `dormant_max_months: 12`, `scheme: 6_state`, or `include_reconstructed_orphans: false`), pass a custom YAML file via `--config`.

@@ -32,33 +32,36 @@ OTC_Client_Analytics/
 ├── requirements.txt               # 依赖清单
 ├── .gitignore                     # Git 忽略规则
 ├── configs/
-│   └── baseline.yaml              # 基础版口径与参数配置（支持 --config 参数化重算）
+│   ├── baseline.yaml              # 基础版口径与参数配置（支持 --config 参数化重算）
+│   └── advanced.yaml              # 进阶版预测目标、滚动切分、指标与特征配置
 ├── data/
 │   ├── raw/                       # 原始数据与《数据说明.xlsx》（严格只读，纳入版本控制）
 │   ├── interim/
 │   │   ├── audit/                 # 原始数据全量审计附表与异常明细
 │   │   └── cleaned/               # 独立标准化清洗副本与客观月度行为面板
-│   └── processed/                 # 状态面板、停留片段（Spells）与案例索引
+│   └── processed/                 # 状态面板、特征宽表、样本外 OOF 预测与案例索引
 ├── src/
 │   └── otc_client_analytics/      # 核心可复用 Python 包
 │       ├── config.py              # 路径与 YAML 配置加载
 │       ├── data/                  # 原始数据加载、审计、标准化清洗与行为面板
 │       ├── states/                # 客户状态定义、分布、停留时间(KM)与迁移矩阵
-│       ├── models/                # 进阶状态建模、迁移预测与影响因素分析
+│       ├── models/                # 进阶特征工程、扩展窗口滚动验证与 M0-M3 迁移预测模型
 │       ├── validation/            # Cluster Bootstrap 不确定性、敏感性与边界诊断
-│       └── visualization/         # 图表与匿名客户案例时间线可视化
+│       └── visualization/         # 基础版与进阶版研报图表及匿名客户时间线可视化
 ├── scripts/
 │   ├── run_data_audit.py          # 全量数据审计入口
 │   ├── run_cleaning.py            # 独立清洗副本生成入口
-│   └── run_baseline.py            # 基础版端到端复现入口
+│   ├── run_baseline.py            # 基础版端到端复现入口
+│   └── run_advanced.py            # 进阶版特征、四级模型消融对比与出图入口
 ├── notebooks/                     # 探索性分析 Notebook（仅作辅助草稿，核心逻辑沉淀于 src/）
-├── tests/                         # 环境、清洗钩稽与基础版核心不变量单元测试
+├── tests/                         # 环境、清洗钩稽、因果防泄露与模型可复现单元测试
 ├── docs/
 │   ├── data_audit_log.md          # 数据质量审计与异常清单（DQ-01 ～ DQ-09）
-│   └── methodology_baseline.md    # 口径说明与基础版分析结果
+│   ├── methodology_baseline.md    # 口径说明与基础版分析结果
+│   └── methodology_advanced.md    # 进阶版方法与对比验证报告
 └── reports/                       # 终期报告、答辩材料及导出产物
-    ├── figures/                   # 导出图表（fig01 ～ fig05）
-    └── tables/                    # 导出统计与诊断表
+    ├── figures/                   # 导出图表（基础版 fig01～fig05，进阶版 fig06～fig09）
+    └── tables/                    # 导出统计、消融与诊断表
 ```
 
 ### 原始数据清单（`data/raw/`，只读）
@@ -130,6 +133,9 @@ python scripts/run_cleaning.py
 
 # 3. 运行基础版全流程：状态面板、分布、停留时间(KM)、迁移矩阵、Cluster Bootstrap CI、敏感性与图表
 python scripts/run_baseline.py --config configs/baseline.yaml
+
+# 4. 运行进阶版全流程：零泄露 34 维特征、5 折滚动验证、M0-M3 四级消融对比、显著性检验与图表
+python scripts/run_advanced.py --config configs/advanced.yaml --stage full
 ```
 
 如需在答辩或敏感性分析时切换口径（例如修改 `entity_level` 为 `manager`、将 `dormant_max_months` 改为 `12`、切换 `scheme` 为 `6_state` 或关闭 `include_reconstructed_orphans`），只需复制并修改一份 YAML 配置文件后通过 `--config` 指定路径重新运行即可。
