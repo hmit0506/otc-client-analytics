@@ -42,7 +42,7 @@ from otc_client_analytics.states.definitions import assign_states, get_state_ord
 from otc_client_analytics.visualization.advanced_plots import (
     plot_anonymized_early_warning_cases,
     plot_downgrade_alert_diagnostics,
-    plot_model_ablation_and_blocks,
+    plot_model_comparison_and_incremental_blocks,
     plot_origin_state_gain_breakdown,
     select_early_warning_cases,
 )
@@ -196,7 +196,7 @@ def run_advanced_prep(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> dict
 
 
 def run_advanced_compare(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> dict[str, Any]:
-    """阶段 B：在锁定考卷上完成 M0/M1/M2/M3 四级消融对比、配对 Bootstrap 检验与特征块消融。"""
+    """阶段 B：在锁定考卷上完成 M0/M1/M2/M3 四级嵌套对比、配对 Bootstrap 检验与特征块前向增量对照。"""
     adv_cfg = load_yaml_config(config_path)
     base_cfg = load_yaml_config(adv_cfg["baseline_config"])
     out_cfg = adv_cfg["outputs"]
@@ -224,7 +224,7 @@ def run_advanced_compare(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> d
     fold_frames: list[pd.DataFrame] = []
     origin_frames: list[pd.DataFrame] = []
     alert_rows: list[dict[str, Any]] = []
-    ablation_rows: list[dict[str, Any]] = []
+    incremental_rows: list[dict[str, Any]] = []
     coef_frames: list[pd.DataFrame] = []
 
     for h in horizons:
@@ -401,24 +401,24 @@ def run_advanced_compare(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> d
                         }
                     )
 
-        # 特征块消融（在 M1 基础上逐块加入单一业务特征块，检验谁贡献最大）
+        # 特征块前向增量对照（在 M1 基础上逐块单独加入单一业务特征块，检验独立边际贡献）
         for b_name in ("maturity_schedule", "trading_momentum", "lifecycle_stress", "product_and_history"):
-            cols_ab = _expand_feature_blocks(blocks_cfg, ["state_clock", b_name])
-            res_ab = evaluate_walk_forward_model(
+            cols_inc = _expand_feature_blocks(blocks_cfg, ["state_clock", b_name])
+            res_inc = evaluate_walk_forward_model(
                 model_name=f"M1_plus_{b_name}",
                 feature_panel=feature_panel,
                 folds_cfg=folds_cfg,
                 state_order=state_order,
                 horizon=h,
-                fit_predict_fn=_make_logit(cols_ab, mod_cfg["m2_behavioral_logit"]["c_grid"]),
+                fit_predict_fn=_make_logit(cols_inc, mod_cfg["m2_behavioral_logit"]["c_grid"]),
                 n_bootstrap=n_boot,
                 bootstrap_seed=seed,
                 ci_level=ci_level,
                 id_col=id_col,
             )
-            oof_ab = res_ab["oof_predictions"]
+            oof_inc = res_inc["oof_predictions"]
             d_vs_m1 = paired_cluster_bootstrap_diff(
-                oof_ab["log_loss_i"].to_numpy(),
+                oof_inc["log_loss_i"].to_numpy(),
                 oof_m1["log_loss_i"].to_numpy(),
                 ent_arr,
                 n_resamples=n_boot,
@@ -426,22 +426,22 @@ def run_advanced_compare(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> d
                 seed=seed,
             )
             # 重点追踪业务最难状态 S2 上的增量
-            s2_mask = (oof_ab["origin_state"] == "S2_存续观望").to_numpy()
+            s2_mask = (oof_inc["origin_state"] == "S2_存续观望").to_numpy()
             d_s2 = paired_cluster_bootstrap_diff(
-                oof_ab.loc[s2_mask, "log_loss_i"].to_numpy(),
+                oof_inc.loc[s2_mask, "log_loss_i"].to_numpy(),
                 oof_m1.loc[s2_mask, "log_loss_i"].to_numpy(),
-                oof_ab.loc[s2_mask, id_col].to_numpy(),
+                oof_inc.loc[s2_mask, id_col].to_numpy(),
                 n_resamples=n_boot,
                 ci_level=ci_level,
                 seed=seed,
             )
-            ablation_rows.append(
+            incremental_rows.append(
                 {
                     "horizon_m": h,
-                    "ablation": f"M1 + {b_name}",
-                    "n_features": len(cols_ab),
-                    "log_loss": res_ab["overall"]["log_loss"],
-                    "brier_score": res_ab["overall"]["brier_score"],
+                    "block_combo": f"M1 + {b_name}",
+                    "n_features": len(cols_inc),
+                    "log_loss": res_inc["overall"]["log_loss"],
+                    "brier_score": res_inc["overall"]["brier_score"],
                     "delta_ll_vs_m1": d_vs_m1["delta_mean"],
                     "delta_ll_vs_m1_ci_low": d_vs_m1["ci_low"],
                     "delta_ll_vs_m1_ci_high": d_vs_m1["ci_high"],
@@ -471,21 +471,21 @@ def run_advanced_compare(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> d
     by_fold_df = pd.concat(fold_frames, ignore_index=True)
     by_origin_df = pd.concat(origin_frames, ignore_index=True)
     alert_df = pd.DataFrame(alert_rows)
-    ablation_df = pd.DataFrame(ablation_rows)
+    incremental_df = pd.DataFrame(incremental_rows)
     coef_df = pd.concat(coef_frames, ignore_index=True)
 
     overall_df.to_csv(tables_dir / "advanced_model_comparison_overall.csv", index=False)
     by_fold_df.to_csv(tables_dir / "advanced_model_comparison_by_fold.csv", index=False)
     by_origin_df.to_csv(tables_dir / "advanced_model_comparison_by_origin.csv", index=False)
     alert_df.to_csv(tables_dir / "advanced_model_comparison_alerts.csv", index=False)
-    ablation_df.to_csv(tables_dir / "advanced_feature_block_ablation.csv", index=False)
+    incremental_df.to_csv(tables_dir / "advanced_feature_block_incremental.csv", index=False)
     coef_df.to_csv(tables_dir / "advanced_m2_top_coefficients.csv", index=False)
 
     summary = {
         "config_name": adv_cfg["name"],
         "overall_comparison": overall_rows,
         "alerts_3m": alert_rows,
-        "feature_block_ablation": ablation_rows,
+        "feature_block_incremental": incremental_rows,
     }
     with open(processed_dir / "advanced_compare_summary.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)
@@ -509,7 +509,7 @@ def run_advanced_plots(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> dic
 
     overall_df = pd.read_csv(tables_dir / "advanced_model_comparison_overall.csv")
     by_origin_df = pd.read_csv(tables_dir / "advanced_model_comparison_by_origin.csv")
-    ablation_df = pd.read_csv(tables_dir / "advanced_feature_block_ablation.csv")
+    incremental_df = pd.read_csv(tables_dir / "advanced_feature_block_incremental.csv")
     feature_panel = pd.read_csv(processed_dir / "client_monthly_features.csv")
 
     oof_3m_map = {
@@ -522,8 +522,8 @@ def run_advanced_plots(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> dic
         )
     }
 
-    plot_model_ablation_and_blocks(
-        overall_df, ablation_df, figures_dir / "fig06_advanced_model_ablation.png"
+    plot_model_comparison_and_incremental_blocks(
+        overall_df, incremental_df, figures_dir / "fig06_advanced_model_comparison.png"
     )
     plot_origin_state_gain_breakdown(
         by_origin_df, state_order, figures_dir / "fig07_origin_state_gain_breakdown.png"
@@ -554,7 +554,7 @@ def run_advanced_plots(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> dic
 
     return {
         "figures_generated": [
-            "fig06_advanced_model_ablation.png",
+            "fig06_advanced_model_comparison.png",
             "fig07_origin_state_gain_breakdown.png",
             "fig08_downgrade_alert_pr_lift_calibration.png",
             "fig09_anonymized_early_warning_cases.png",
@@ -575,7 +575,7 @@ def main() -> None:
         "--stage",
         choices=["prep", "compare", "plot", "full"],
         default="full",
-        help="运行阶段：prep（特征+M0）| compare（四级消融）| plot（重绘4图）| full（端到端全流程）",
+        help="运行阶段：prep（特征+M0）| compare（四级嵌套对比）| plot（重绘4图）| full（端到端全流程）",
     )
     args = parser.parse_args()
 

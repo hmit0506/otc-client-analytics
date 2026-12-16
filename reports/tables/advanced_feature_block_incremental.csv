@@ -1,4 +1,4 @@
-horizon_m,ablation,n_features,log_loss,brier_score,delta_ll_vs_m1,delta_ll_vs_m1_ci_low,delta_ll_vs_m1_ci_high,sig_better_than_m1,s2_delta_ll_vs_m1,s2_sig_better_than_m1
+horizon_m,block_combo,n_features,log_loss,brier_score,delta_ll_vs_m1,delta_ll_vs_m1_ci_low,delta_ll_vs_m1_ci_high,sig_better_than_m1,s2_delta_ll_vs_m1,s2_sig_better_than_m1
 1,M1 + maturity_schedule,12,0.13152,0.06832,-0.01455,-0.01966,-0.00949,True,-0.14997,True
 1,M1 + trading_momentum,16,0.1408,0.076,-0.00528,-0.00819,-0.00165,True,-0.04424,True
 1,M1 + lifecycle_stress,15,0.14445,0.07679,-0.00163,-0.00551,0.00306,False,-0.04537,True

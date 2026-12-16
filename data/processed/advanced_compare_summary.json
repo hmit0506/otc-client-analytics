@@ -332,10 +332,10 @@
       "sig_brier_better_m1": false
     }
   ],
-  "feature_block_ablation": [
+  "feature_block_incremental": [
     {
       "horizon_m": 1,
-      "ablation": "M1 + maturity_schedule",
+      "block_combo": "M1 + maturity_schedule",
       "n_features": 12,
       "log_loss": 0.13152,
       "brier_score": 0.06832,
@@ -348,7 +348,7 @@
     },
     {
       "horizon_m": 1,
-      "ablation": "M1 + trading_momentum",
+      "block_combo": "M1 + trading_momentum",
       "n_features": 16,
       "log_loss": 0.1408,
       "brier_score": 0.076,
@@ -361,7 +361,7 @@
     },
     {
       "horizon_m": 1,
-      "ablation": "M1 + lifecycle_stress",
+      "block_combo": "M1 + lifecycle_stress",
       "n_features": 15,
       "log_loss": 0.14445,
       "brier_score": 0.07679,
@@ -374,7 +374,7 @@
     },
     {
       "horizon_m": 1,
-      "ablation": "M1 + product_and_history",
+      "block_combo": "M1 + product_and_history",
       "n_features": 12,
       "log_loss": 0.14827,
       "brier_score": 0.07876,
@@ -387,7 +387,7 @@
     },
     {
       "horizon_m": 3,
-      "ablation": "M1 + maturity_schedule",
+      "block_combo": "M1 + maturity_schedule",
       "n_features": 12,
       "log_loss": 0.35267,
       "brier_score": 0.18657,
@@ -400,7 +400,7 @@
     },
     {
       "horizon_m": 3,
-      "ablation": "M1 + trading_momentum",
+      "block_combo": "M1 + trading_momentum",
       "n_features": 16,
       "log_loss": 0.36255,
       "brier_score": 0.19187,
@@ -413,7 +413,7 @@
     },
     {
       "horizon_m": 3,
-      "ablation": "M1 + lifecycle_stress",
+      "block_combo": "M1 + lifecycle_stress",
       "n_features": 15,
       "log_loss": 0.36042,
       "brier_score": 0.19083,
@@ -426,7 +426,7 @@
     },
     {
       "horizon_m": 3,
-      "ablation": "M1 + product_and_history",
+      "block_combo": "M1 + product_and_history",
       "n_features": 12,
       "log_loss": 0.3898,
       "brier_score": 0.20521,

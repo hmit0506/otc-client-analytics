@@ -52,7 +52,7 @@ OTC_Client_Analytics/
 │   ├── run_data_audit.py          # 全量数据审计入口
 │   ├── run_cleaning.py            # 独立清洗副本生成入口
 │   ├── run_baseline.py            # 基础版端到端复现入口
-│   └── run_advanced.py            # 进阶版特征、四级模型消融对比与出图入口
+│   └── run_advanced.py            # 进阶版特征、四级模型嵌套对比与出图入口
 ├── notebooks/                     # 探索性分析 Notebook（仅作辅助草稿，核心逻辑沉淀于 src/）
 ├── tests/                         # 环境、清洗钩稽、因果防泄露与模型可复现单元测试
 ├── docs/
@@ -61,7 +61,7 @@ OTC_Client_Analytics/
 │   └── methodology_advanced.md    # 进阶版方法与对比验证报告
 └── reports/                       # 终期报告、答辩材料及导出产物
     ├── figures/                   # 导出图表（基础版 fig01～fig05，进阶版 fig06～fig09）
-    └── tables/                    # 导出统计、消融与诊断表
+    └── tables/                    # 导出统计、增量对照与诊断表
 ```
 
 ### 原始数据清单（`data/raw/`，只读）
@@ -134,7 +134,7 @@ python scripts/run_cleaning.py
 # 3. 运行基础版全流程：状态面板、分布、停留时间(KM)、迁移矩阵、Cluster Bootstrap CI、敏感性与图表
 python scripts/run_baseline.py --config configs/baseline.yaml
 
-# 4. 运行进阶版全流程：零泄露 34 维特征、5 折滚动验证、M0-M3 四级消融对比、显著性检验与图表
+# 4. 运行进阶版全流程：零泄露 34 维特征、5 折滚动验证、M0-M3 四级嵌套对比、显著性检验与图表
 python scripts/run_advanced.py --config configs/advanced.yaml --stage full
 ```
 

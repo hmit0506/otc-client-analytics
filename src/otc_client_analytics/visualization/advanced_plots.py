@@ -1,4 +1,4 @@
-"""第 2 周进阶版可视化模块（四级消融、分起点状态增益、退坡预警三联图与匿名提前预警时间线）。"""
+"""第 2 周进阶版可视化模块（四级模型对比与特征块前向增量、分起点状态增益、退坡预警三联图与匿名提前预警时间线）。"""
 
 from __future__ import annotations
 
@@ -56,12 +56,12 @@ def _configure_style() -> None:
     )
 
 
-def plot_model_ablation_and_blocks(
+def plot_model_comparison_and_incremental_blocks(
     overall_df: pd.DataFrame,
-    ablation_df: pd.DataFrame,
+    incremental_df: pd.DataFrame,
     output_path: Path,
 ) -> None:
-    """图 6：四级模型样本外 Log-Loss 对比（含 95% CI）与单一特征块边际增益消融。"""
+    """图 6：四级模型样本外 Log-Loss 对比（含 95% CI）与单一特征块前向增量对照。"""
     _configure_style()
     fig, axes = plt.subplots(1, 2, figsize=(15.0, 5.6), gridspec_kw={"width_ratios": [1.12, 1.0]})
 
@@ -115,16 +115,16 @@ def plot_model_ablation_and_blocks(
     ax.set_title("A. 四级模型样本外全局 Log-Loss（含客户级 95% CI）", fontsize=11.5, fontweight="semibold", pad=10)
     ax.legend(loc="upper left", frameon=True, facecolor="white", fontsize=8.8)
 
-    # 右图：t->t+3 在 M1 基础上逐块加入单一特征块的 ΔLog-Loss（负值为增益）
+    # 右图：t->t+3 在 M1 基础上逐块加入单一特征块的前向增量 ΔLog-Loss（负值为增益）
     ax2 = axes[1]
-    ab3 = ablation_df[ablation_df["horizon_m"] == 3].sort_values("delta_ll_vs_m1", ascending=True).copy()
-    y_pos = np.arange(len(ab3))
-    deltas = ab3["delta_ll_vs_m1"].to_numpy(dtype=float)
-    ci_lo = ab3["delta_ll_vs_m1_ci_low"].to_numpy(dtype=float)
-    ci_hi = ab3["delta_ll_vs_m1_ci_high"].to_numpy(dtype=float)
+    inc3 = incremental_df[incremental_df["horizon_m"] == 3].sort_values("delta_ll_vs_m1", ascending=True).copy()
+    y_pos = np.arange(len(inc3))
+    deltas = inc3["delta_ll_vs_m1"].to_numpy(dtype=float)
+    ci_lo = inc3["delta_ll_vs_m1_ci_low"].to_numpy(dtype=float)
+    ci_hi = inc3["delta_ll_vs_m1_ci_high"].to_numpy(dtype=float)
     bar_colors = [
         "#1D4ED8" if (sig and d < 0) else ("#DC2626" if d > 0 else "#94A3B8")
-        for sig, d in zip(ab3["sig_better_than_m1"], deltas, strict=True)
+        for sig, d in zip(inc3["sig_better_than_m1"], deltas, strict=True)
     ]
 
     ax2.barh(
@@ -139,19 +139,19 @@ def plot_model_ablation_and_blocks(
     )
     ax2.axvline(0.0, color="#0F172A", linewidth=1.2)
     ax2.set_yticks(y_pos)
-    ax2.set_yticklabels([BLOCK_LABELS.get(k, k) for k in ab3["ablation"]], fontsize=9.2)
+    ax2.set_yticklabels([BLOCK_LABELS.get(k, k) for k in inc3["block_combo"]], fontsize=9.2)
     ax2.set_xlabel("相对 M1 的 3 月期 ΔLog-Loss（负值表示显著改善，95% CI）", fontsize=9.8, fontweight="semibold")
     ax2.set_xlim(-0.058, 0.029)
-    ax2.set_title("B. 业务特征块消融（t → t+3，以 M1 规则时钟为基线）", fontsize=11.5, fontweight="semibold", pad=10)
+    ax2.set_title("B. 业务特征块前向增量对照（t → t+3，以 M1 规则时钟为基线）", fontsize=11.5, fontweight="semibold", pad=10)
 
-    for yi, d, lo, hi, sig in zip(y_pos, deltas, ci_lo, ci_hi, ab3["sig_better_than_m1"], strict=True):
+    for yi, d, lo, hi, sig in zip(y_pos, deltas, ci_lo, ci_hi, inc3["sig_better_than_m1"], strict=True):
         tag = " (显著)" if sig else (" (增噪)" if d > 0 else " (不显著)")
         if d < 0:
             ax2.text(lo - 0.0012, yi, f"{d:+.4f}{tag}", ha="right", va="center", fontsize=8.3, fontweight="semibold", color="#1E3A8A")
         else:
             ax2.text(hi + 0.0012, yi, f"{d:+.4f}{tag}", ha="left", va="center", fontsize=8.3, fontweight="semibold", color="#B91C1C")
 
-    fig.suptitle("第 2 周进阶版消融结果：规则时钟剥离与核心业务特征贡献（2024-07 ～ 2026-09 样本外）", fontsize=13, fontweight="semibold", y=1.02)
+    fig.suptitle("第 2 周进阶版对比结果：规则时钟剥离与核心业务特征增量贡献（2024-07 ～ 2026-09 样本外）", fontsize=13, fontweight="semibold", y=1.02)
     fig.tight_layout()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, bbox_inches="tight")
