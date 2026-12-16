@@ -4,20 +4,20 @@
 
 ---
 
-## 1. Project Purpose
+## 1. Project Overview
 
-This project builds a reproducible Python analytics framework for over-the-counter (OTC) equity derivatives clients based on transaction records, contract lifecycle events, account profiles, client rating histories, and daily market data. It systematically addresses three core business questions:
+This repository provides a fully reproducible Python quantitative analytics framework for over-the-counter (OTC) equity derivatives clients, built from trade records, contract lifecycle events, account profiles, client rating histories, and daily market data. It systematically addresses three core questions:
 
-1. **Current State**: What behavioral/lifecycle state is each client currently in, and how are states distributed and sustained over time?
-2. **Transition Dynamics**: How are clients likely to transition across states, and what is the statistical uncertainty around those transitions?
-3. **Drivers & Early Signals**: Which client attributes, product exposures, and market regimes explain or provide early warning of state transitions?
+1. **Current State Profiling**: What lifecycle state is each client currently in, and how are client counts, live notionals, and sojourn times distributed across states?
+2. **Transition Dynamics**: How do clients transition over 1-, 3-, and 6-month horizons, and what is the statistical uncertainty around transition probabilities?
+3. **Drivers & Early Warning Signals**: Do contract maturity schedules, knock-in/unwind stress, client attributes, and market regimes explain or provide early warning of client downgrade and reactivation?
 
-The work progresses through three stages:
-- **Baseline**: Establish data audit & methodology definitions, define client states, and reproducibly compute state distributions, sojourn times, transition matrices, and uncertainty estimates.
-- **Intermediate**: Introduce a principled enhancement (e.g., HMM/HSMM, change-point detection, or supervised transition prediction) under locked definitions and evaluation metrics, rigorously benchmarked against the baseline.
-- **Advanced**: Incorporate client covariates and market conditions to identify transition drivers, culminating in verifiable client-management insights, anonymized client case timelines, and a final report.
+The framework is structured in three progressive stages:
+- **Baseline (Completed)**: End-to-end raw data quality audit (DQ-01 to DQ-09) and standalone standardized cleaning (100% notional and status reconciliation across 10,607 contracts); 5-state lifecycle taxonomy, state distributions, Kaplan-Meier sojourn times (with strict isolation of left-censored and right-censored spells), multi-horizon transition matrices, entity-level Cluster Bootstrap 95% CIs, and a 6-scenario sensitivity suite.
+- **Advanced (Completed)**: 34 zero-leakage endogenous behavioral and maturity-schedule features evaluated across 5 expanding-window walk-forward folds (27 out-of-sample months), benchmarking four nested models (`M0` static Markov → `M1` semi-Markov rule clock → `M2` origin-conditioned L2 multinomial logistic regression → `M3` temperature-calibrated HistGBDT) alongside forward incremental feature-block comparisons, achieving 3-month downgrade early warning (AUROC `0.9015`, Top-20% capture `75.29%`).
+- **Deepening (In Progress)**: Incorporating exogenous covariates (client profile, historical rating changes, quarterly AUM, and market return/volatility/drawdown/knock-in regimes) for forward incremental comparison and leave-one-block-out ablation, post-maturity/knock-out rollover analysis, and driver attribution.
 
-> Note: The raw dataset is synthetically generated for research purposes and does not correspond to any real clients, institutions, or transactions.
+> Note: All datasets in this repository are synthetically generated for quantitative research and engineering demonstration and do not correspond to any real clients, institutions, or transactions.
 
 ---
 
@@ -25,17 +25,16 @@ The work progresses through three stages:
 
 ```text
 OTC_Client_Analytics/
-├── Question.docx                  # Problem statement (read-only)
 ├── README.md                      # Primary documentation (Chinese)
-├── README.en.md                   # Reference documentation (English)
+├── README.en.md                   # Documentation (English)
 ├── pyproject.toml                 # Python package metadata and dependencies
-├── requirements.txt               # Pip requirements list
+├── requirements.txt               # Runtime requirements
 ├── .gitignore                     # Git ignore rules
 ├── configs/
-│   ├── baseline.yaml              # Baseline methodology & parameters (reproducible via --config)
+│   ├── baseline.yaml              # Baseline methodology & parameter configuration
 │   └── advanced.yaml              # Advanced targets, walk-forward splits, metrics, and feature blocks
 ├── data/
-│   ├── raw/                       # Raw datasets & data dictionary (strictly read-only, version-controlled)
+│   ├── raw/                       # Synthetic raw datasets & data dictionary (read-only)
 │   ├── interim/
 │   │   ├── audit/                 # Full raw-data audit tables & anomaly extracts
 │   │   └── cleaned/               # Standalone cleaned data copies & objective monthly behavior panel
@@ -47,33 +46,33 @@ OTC_Client_Analytics/
 │       ├── states/                # State definitions, distributions, KM sojourn times, and transitions
 │       ├── models/                # Zero-leakage features, walk-forward evaluator, and M0-M3 models
 │       ├── validation/            # Cluster Bootstrap CIs, sensitivity suite, and boundary diagnostics
-│       └── visualization/         # Baseline & advanced charts and anonymized client timeline plots
+│       └── visualization/         # Baseline & advanced figures and anonymized client timeline plots
 ├── scripts/
 │   ├── run_data_audit.py          # Full raw-data audit CLI
 │   ├── run_cleaning.py            # Standalone cleaned-copy generator CLI
 │   ├── run_baseline.py            # End-to-end reproducible baseline CLI
-│   └── run_advanced.py            # End-to-end advanced feature, M0-M3 ablation, and plotting CLI
-├── notebooks/                     # Exploratory notebooks (scratch only; reusable logic lives in src/)
-├── tests/                         # Setup, reconciliation, anti-leakage causality, and model tests
+│   └── run_advanced.py            # Advanced features, M0-M3 comparison, incremental blocks & plotting CLI
+├── notebooks/                     # Exploratory scratch notebooks (reusable logic lives in src/)
+├── tests/                         # Reconciliation, causality/anti-leakage, and pipeline regression tests
 ├── docs/
-│   ├── data_audit_log.md          # Data quality audit & anomaly registry (DQ-01 to DQ-09)
-│   ├── methodology_baseline.md    # Methodology specification & baseline findings
-│   └── methodology_advanced.md    # Advanced methodology & walk-forward comparison report
-└── reports/                       # Final report, presentation materials, and exported outputs
+│   ├── data_audit_log_v2.md       # Data quality audit & anomaly remediation report (DQ-01 to DQ-09)
+│   ├── methodology_baseline_v2.md # Baseline methodology, statistical formulas, and empirical results
+│   └── methodology_advanced_v2.md # Advanced zero-leakage modeling, evaluation, and case studies
+└── reports/                       # Final research report and exported artifacts
     ├── figures/                   # Exported figures (baseline fig01-fig05, advanced fig06-fig09)
-    └── tables/                    # Exported summary, ablation, and diagnostic tables
+    └── tables/                    # Exported summary, forward incremental comparison, and diagnostic tables
 ```
 
 ### Raw Data Inventory (`data/raw/`, Read-Only)
 
-Observation window starts on `2022-01-04`; data extraction cut-off is EOD `2026-09-30`:
+Observation window begins on `2022-01-04`; extraction cut-off is EOD `2026-09-30`:
 
 | File | Description | Granularity |
 | :--- | :--- | :--- |
 | `trades.csv` | Trade records (`SYS_A` / `SYS_B`, 6 OTC product types) | One row per trade |
 | `lifecycle_events.csv` | Contract lifecycle events (new, partial unwind, knock-in/out, maturity, early termination, cancel, transfer) | One row per event |
 | `opening_positions_20220104.csv` | Live contracts at start of `2022-01-04` | One row per contract |
-| `accounts.csv` | Account master table (snapshot as of extraction date) | One row per account |
+| `accounts.csv` | Account master table (cut-off date snapshot) | One row per account |
 | `account_profile_quarterly.csv` | Quarterly account profiles (AUM & rating, from `2023-06-30`) | Account × quarter-end |
 | `client_rating_changes.csv` | Client rating initialization and adjustment history | One row per rating change |
 | `market_daily.csv` | Daily underlying closes (`IDX_A/B/C/H`, `CMD_AU`) and FX rates (`USDCNY`, `HKDCNY`) | One row per trading day |
@@ -86,7 +85,7 @@ Observation window starts on `2022-01-04`; data extraction cut-off is EOD `2026-
 
 - **OS**: macOS / Linux / Windows
 - **Python**: `>= 3.11`
-- **Virtual Environment**: Use a dedicated project `.venv` to avoid polluting the system Python installation.
+- **Virtual Environment**: Use a dedicated project `.venv` to isolate dependencies.
 
 ### Installation
 
@@ -102,7 +101,7 @@ pip install --upgrade pip
 pip install -e ".[dev]"
 ```
 
-Alternatively, install runtime requirements directly:
+Alternatively, install runtime dependencies directly:
 
 ```bash
 pip install -r requirements.txt
@@ -110,19 +109,20 @@ pip install -r requirements.txt
 
 ---
 
-## 4. How to Run
+## 4. Usage & Reproducibility
 
-### 4.1 Environment & Raw Data Integrity Check
+### 4.1 Tests & Linting
 
-With the project scaffolding and read-only data guard in place, run the test suite to verify the setup:
+Run the test suite (covering read-only raw data checks, 100% contract notional reconciliation, future-truncation causality checks, and pipeline regressions) and static linting:
 
 ```bash
 pytest
+ruff check src tests scripts
 ```
 
-### 4.2 End-to-End Reproducible Baseline Pipeline
+### 4.2 End-to-End Pipeline Execution
 
-Every intermediate table, metric, and figure can be deterministically reproduced from read-only `data/raw/`:
+Every intermediate dataset, summary table, and figure can be deterministically reproduced from read-only `data/raw/`:
 
 ```bash
 # 1. Run full raw data quality audit & event semantics dictionary (-> data/interim/audit/)
@@ -135,17 +135,19 @@ python scripts/run_cleaning.py
 #    entity-level Cluster Bootstrap CIs, sensitivity suite, diagnostics, and charts
 python scripts/run_baseline.py --config configs/baseline.yaml
 
-# 4. Run full advanced pipeline: 34 causal features, 5-fold walk-forward M0-M3 ablation,
-#    paired Cluster Bootstrap significance tests, and advanced diagnostic figures
+# 4. Run full advanced pipeline: 34 causal features, 5-fold walk-forward M0-M3 comparison,
+#    forward incremental block analysis, paired Cluster Bootstrap tests, and diagnostic figures
 python scripts/run_advanced.py --config configs/advanced.yaml --stage full
 ```
 
-To recalculate under alternative assumptions (e.g., `entity_level: manager`, `dormant_max_months: 12`, `scheme: 6_state`, or `include_reconstructed_orphans: false`), pass a custom YAML file via `--config`.
+### 4.3 Configuration-Driven Specification
+
+Core definitions and modeling parameters—including entity aggregation (`entity_level`), state taxonomy (`scheme`), dormancy threshold (`dormant_max_months`), FX valuation mode (`fx_mode`), and orphan-event handling (`include_reconstructed_orphans`)—are declared in YAML files under `configs/`. Passing a modified configuration file via `--config` reproduces full downstream outputs under alternative assumptions.
 
 ---
 
-## 5. Data & Methodology Governance
+## 5. Data & Methodology Principles
 
-- **Read-Only Raw Data**: Files under `data/raw/` are strictly read-only and must never be modified in place.
-- **Definitions Before Modeling**: Client entity scope, observation frequency, state definitions, prediction targets, and primary metrics are locked and documented in `docs/` prior to model comparison; any subsequent revision is logged and re-validated.
-- **Leakage Prevention**: Extraction-date snapshot fields (such as current business permission status, current AUM, and current rating in `accounts.csv`) are excluded from historical point-in-time features.
+- **Read-Only Raw Data**: Files under `data/raw/` remain strictly read-only; all cleaned copies and analytical panels are materialized separately under `data/interim/` and `data/processed/`.
+- **Definitions Before Modeling**: Client entity scope, observation frequency, state rules, prediction horizons, and primary evaluation metrics are locked in `configs/` and `docs/` prior to model comparison.
+- **Strict Point-in-Time Anti-Leakage**: Cut-off snapshot attributes (such as current business permission status, current AUM, and current rating in `accounts.csv`) are permanently excluded from historical feature construction, and all temporal features are verified via future-truncation causality tests.
