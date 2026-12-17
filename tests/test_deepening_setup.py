@@ -1,0 +1,137 @@
+"""第 3 周深化版：外生协变量健康性、AUM 缺失与零值隔离及未来截断因果防泄露单元测试。"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+import numpy as np
+import pandas as pd
+
+from otc_client_analytics.config import CONFIGS_DIR, DEFAULT_BASELINE_CONFIG, load_yaml_config
+from otc_client_analytics.data.cleaning import clean_raw_dataset
+from otc_client_analytics.data.loader import load_raw_csv
+from otc_client_analytics.data.panel import build_monthly_behavior_panel
+from otc_client_analytics.models.exogenous_features import build_deepening_feature_panel
+from otc_client_analytics.models.features import (
+    build_advanced_feature_panel,
+    summarize_feature_health,
+)
+from otc_client_analytics.states.definitions import assign_states
+
+
+def test_deepening_exogenous_health_and_bounds(tmp_path) -> None:
+    deep_cfg = load_yaml_config(CONFIGS_DIR / "deepening.yaml")
+    adv_cfg = load_yaml_config(CONFIGS_DIR / "advanced.yaml")
+    base_cfg = load_yaml_config(DEFAULT_BASELINE_CONFIG)
+
+    cleaned = clean_raw_dataset(output_dir=tmp_path / "cleaned")
+    market_daily = load_raw_csv("market_daily")
+    panel = build_monthly_behavior_panel(cleaned, entity_level="account", fx_mode="valuation_date")
+    st_panel = assign_states(panel, base_cfg["states"])
+    adv_feat = build_advanced_feature_panel(cleaned, st_panel, base_cfg, horizons=(1, 3))
+    deep_feat = build_deepening_feature_panel(cleaned, adv_feat, market_daily, base_cfg)
+
+    all_blocks = {**adv_cfg["feature_blocks"], **deep_cfg["exogenous_feature_blocks"]}
+    health = summarize_feature_health(deep_feat, all_blocks)
+
+    assert len(health) == 62
+    assert int(health["null_count"].sum()) == 0
+    assert int(health["inf_count"].sum()) == 0
+    assert not any("snapshot" in c or "business_permission" in c for c in deep_feat.columns)
+
+    # 严格核查季末 AUM 的窗口边界与 NaN（缺失）vs 0.0（归零）互斥性
+    pre_win = deep_feat[deep_feat["aum_window_active"] == 0.0]
+    in_win = deep_feat[deep_feat["aum_window_active"] == 1.0]
+    assert (pre_win["aum_is_missing"] == 0.0).all()
+    assert (pre_win["aum_is_zero"] == 0.0).all()
+    assert (pre_win["log_aum_yi_filled"] == 0.0).all()
+    assert (pre_win["aum_qoq_log_change"] == 0.0).all()
+
+    assert ((in_win["aum_is_missing"] == 1.0) & (in_win["aum_is_zero"] == 1.0)).sum() == 0
+    assert (in_win["aum_is_missing"] == 1.0).sum() > 0
+    assert (in_win["aum_is_zero"] == 1.0).sum() > 0
+    zero_rows = in_win[in_win["aum_is_zero"] == 1.0]
+    assert (zero_rows["log_aum_yi_filled"] == 0.0).all()
+    pos_rows = in_win[(in_win["aum_is_missing"] == 0.0) & (in_win["aum_is_zero"] == 0.0)]
+    assert (pos_rows["log_aum_yi_filled"] > 0.0).all()
+
+    # 数值边界与逻辑一致性核查
+    assert deep_feat["rating_score_t"].between(1.0, 4.0).all()
+    assert (deep_feat["manager_open_accounts_t"] >= 1.0).all()
+    assert (deep_feat["mkt_eq_drawdown_12m"] <= 1e-9).all()
+    assert (deep_feat["client_mkt_drawdown_12m"] <= 1e-9).all()
+    assert (deep_feat["mkt_eq_vol_3m"] > 0.0).all()
+    assert (deep_feat["client_mkt_vol_3m"] > 0.0).all()
+
+    strat_sum = (
+        deep_feat["is_quant_or_neutral_strategy"]
+        + deep_feat["is_cta_or_multi_strategy"]
+        + deep_feat["is_discretionary_long_strategy"]
+    )
+    assert (strat_sum <= deep_feat["is_private_fund"]).all()
+
+
+def test_deepening_strict_causality_under_future_truncation(tmp_path) -> None:
+    """核心防泄露测试：截断 2024-06-30 之后全部交易、事件、评级、季末 AUM、开户与行情数据，历史 62 维特征须逐行一致。"""
+    deep_cfg = load_yaml_config(CONFIGS_DIR / "deepening.yaml")
+    adv_cfg = load_yaml_config(CONFIGS_DIR / "advanced.yaml")
+    base_cfg = load_yaml_config(DEFAULT_BASELINE_CONFIG)
+
+    cleaned = clean_raw_dataset(output_dir=tmp_path / "cleaned")
+    market_daily = load_raw_csv("market_daily")
+
+    panel_full = build_monthly_behavior_panel(cleaned, entity_level="account", fx_mode="valuation_date")
+    st_full = assign_states(panel_full, base_cfg["states"])
+    adv_full = build_advanced_feature_panel(cleaned, st_full, base_cfg, horizons=(1, 3))
+    deep_full = build_deepening_feature_panel(cleaned, adv_full, market_daily, base_cfg)
+
+    cutoff = pd.Timestamp("2024-06-30")
+    acc_trunc = cleaned.accounts_clean[
+        pd.to_datetime(cleaned.accounts_clean["entity_open_date"]) <= cutoff
+    ].copy()
+    valid_entities = set(acc_trunc["entity_id"].astype(str))
+    cleaned_trunc = replace(
+        cleaned,
+        accounts_clean=acc_trunc,
+        trades_clean=cleaned.trades_clean[
+            (cleaned.trades_clean["trade_date"] <= cutoff)
+            & (cleaned.trades_clean["entity_id"].astype(str).isin(valid_entities))
+        ].copy(),
+        lifecycle_events_clean=cleaned.lifecycle_events_clean[
+            (cleaned.lifecycle_events_clean["event_date"] <= cutoff)
+            & (cleaned.lifecycle_events_clean["entity_id"].astype(str).isin(valid_entities))
+        ].copy(),
+        rating_history_clean=cleaned.rating_history_clean[
+            (pd.to_datetime(cleaned.rating_history_clean["effective_date"]) <= cutoff)
+            & (cleaned.rating_history_clean["entity_id"].astype(str).isin(valid_entities))
+        ].copy(),
+        quarterly_profile_clean=cleaned.quarterly_profile_clean[
+            (pd.to_datetime(cleaned.quarterly_profile_clean["as_of_date"]) <= cutoff)
+            & (cleaned.quarterly_profile_clean["entity_id"].astype(str).isin(valid_entities))
+        ].copy(),
+    )
+    market_trunc = market_daily[market_daily["date"] <= cutoff].copy()
+
+    panel_tr = build_monthly_behavior_panel(cleaned_trunc, entity_level="account", fx_mode="valuation_date")
+    st_tr = assign_states(panel_tr, base_cfg["states"])
+    adv_tr = build_advanced_feature_panel(cleaned_trunc, st_tr, base_cfg, horizons=(1, 3))
+    deep_tr = build_deepening_feature_panel(cleaned_trunc, adv_tr, market_trunc, base_cfg)
+
+    a = deep_full[deep_full["ym"] <= "2024-06"].sort_values(["entity_id", "ym"]).reset_index(drop=True)
+    b = deep_tr[deep_tr["ym"] <= "2024-06"].sort_values(["entity_id", "ym"]).reset_index(drop=True)
+    assert len(a) == len(b)
+
+    all_cols = [
+        c
+        for cols in (*adv_cfg["feature_blocks"].values(), *deep_cfg["exogenous_feature_blocks"].values())
+        for c in cols
+    ]
+    assert len(all_cols) == 62
+    for col in all_cols:
+        np.testing.assert_allclose(
+            a[col].to_numpy(dtype=float),
+            b[col].to_numpy(dtype=float),
+            rtol=1e-7,
+            atol=1e-7,
+            err_msg=f"深化版特征 {col} 存在未来信息泄露！",
+        )

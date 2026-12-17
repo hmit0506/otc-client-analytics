@@ -1,0 +1,91 @@
+# 第 3 周深化版：预先锁定的外生协变量特征、双视角对照（前向增量 + 留一消融）与续作分析配置
+version: "1.0"
+name: "deepening_exogenous_covariates_v1"
+
+# 严格继承第 1 周基础版状态口径与第 2 周进阶版 5 折滚动考卷（保证跨阶段苹果对苹果可比）
+baseline_config: "configs/baseline.yaml"
+advanced_config: "configs/advanced.yaml"
+
+exogenous_feature_blocks:
+  # 块 6：客户静态画像与点时管理人结构（8 维；严禁使用 *_snapshot_20260930 字段）
+  client_profile:
+    - "is_private_fund"
+    - "is_qfii_offshore"
+    - "is_corporate_client"
+    - "is_quant_or_neutral_strategy"
+    - "is_cta_or_multi_strategy"
+    - "is_discretionary_long_strategy"
+    - "is_tier1_financial_hub"
+    - "manager_open_accounts_t"
+
+  # 块 7：点时历史评级变动原因与季末 AUM 信号（10 维；严格区分 NaN 缺失与 0.0 规模归零）
+  rating_and_aum:
+    - "rating_score_t"
+    - "rating_change_6m"
+    - "rating_downgrade_risk_6m"
+    - "rating_upgrade_sales_6m"
+    - "rating_downgrade_count_12m"
+    - "aum_window_active"
+    - "aum_is_missing"
+    - "aum_is_zero"
+    - "log_aum_yi_filled"
+    - "aum_qoq_log_change"
+
+  # 块 8：外部市场行情、实现波动/12M 回撤与客户专属标的敞口环境（10 维）
+  market_regime:
+    - "mkt_eq_ret_1m"
+    - "mkt_eq_ret_3m"
+    - "mkt_eq_vol_3m"
+    - "mkt_eq_drawdown_12m"
+    - "mkt_fx_usdcny_ret_3m"
+    - "client_mkt_ret_1m"
+    - "client_mkt_ret_3m"
+    - "client_mkt_vol_3m"
+    - "client_mkt_drawdown_12m"
+    - "client_mkt_deep_drawdown_flag"
+
+models:
+  # 严格复现第 2 周 M2（纯内生 34 维）作为深化版核心基准
+  m2_endogenous:
+    c_grid: [0.02, 0.1, 0.5, 2.0, 10.0]
+  # M4：内生 34 维 + 外生 28 维 = 62 维起点分层 L2 多项逻辑回归
+  m4_deepening_logit:
+    c_grid: [0.01, 0.05, 0.2, 1.0, 5.0]
+  # M5：内生 + 外生 62 维强正则化校准 HistGBDT 对照
+  m5_deepening_gbdt:
+    max_depth: 3
+    learning_rate: 0.05
+    max_iter: 150
+    min_samples_leaf: 30
+    l2_regularization: 5.0
+
+# 明确区分两类块级对照实验：
+# 1) forward_incremental：以 M2（纯内生）为基准，每次单加 1 个外生特征块（检验独立增益）
+# 2) leave_one_block_out_ablation：以 M4（全 8 块 62 维）为基准，每次剔除 1 个特征块（检验边际不可替代性与冗余度）
+block_experiments:
+  forward_incremental_base: "m2_endogenous"
+  forward_incremental_blocks:
+    - "client_profile"
+    - "rating_and_aum"
+    - "market_regime"
+  ablation_full_model: "m4_deepening_logit"
+  ablation_drop_blocks:
+    - "maturity_schedule"
+    - "trading_momentum"
+    - "lifecycle_stress"
+    - "product_and_history"
+    - "client_profile"
+    - "rating_and_aum"
+    - "market_regime"
+
+# 阶段 C：合约到期 / 敲出续作机制专项分析口径
+rollover:
+  exit_event_types: ["MATURITY", "KNOCK_OUT"]
+  horizons_days: [30, 60, 90]
+  # 右删失过滤：仅评估 exit_date + horizon_days <= data_as_of_date 的完整观察窗口事件
+  exclude_right_censored: true
+
+outputs:
+  processed_dir: "data/processed"
+  tables_dir: "reports/tables"
+  figures_dir: "reports/figures"

@@ -1,0 +1,17 @@
+{
+  "config_name": "deepening_exogenous_covariates_v1",
+  "panel_rows": 12110,
+  "panel_cols": 93,
+  "endogenous_feature_count": 34,
+  "exogenous_feature_count": 28,
+  "total_feature_count": 62,
+  "total_nulls": 0,
+  "total_infs": 0,
+  "aum_window_rows": 9180,
+  "aum_missing_rows": 474,
+  "aum_zero_rows": 966,
+  "aum_positive_rows": 7740,
+  "rating_downgrade_risk_6m_rows": 552,
+  "rating_upgrade_sales_6m_rows": 1137,
+  "client_mkt_deep_drawdown_rows": 4131
+}
