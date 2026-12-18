@@ -1,4 +1,4 @@
-"""第 3 周深化版入口脚本（阶段 A：外生特征构建与体检，后续扩展 compare / rollover / plot / full）。"""
+"""第 3 周深化版入口脚本（支持 --stage prep 与 --stage compare 一键复现）。"""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from otc_client_analytics.config import (
@@ -24,12 +25,21 @@ from otc_client_analytics.config import (
 from otc_client_analytics.data.cleaning import clean_raw_dataset
 from otc_client_analytics.data.loader import load_raw_csv
 from otc_client_analytics.data.panel import build_monthly_behavior_panel
+from otc_client_analytics.models.classifiers import (
+    CalibratedGBDTTransitionModel,
+    OriginConditionedLogitModel,
+)
+from otc_client_analytics.models.evaluation import (
+    compute_binary_alert_metrics,
+    evaluate_walk_forward_model,
+    paired_cluster_bootstrap_diff,
+)
 from otc_client_analytics.models.exogenous_features import build_deepening_feature_panel
 from otc_client_analytics.models.features import (
     build_advanced_feature_panel,
     summarize_feature_health,
 )
-from otc_client_analytics.states.definitions import assign_states
+from otc_client_analytics.states.definitions import assign_states, get_state_order
 
 DEFAULT_DEEPENING_CONFIG: Path = CONFIGS_DIR / "deepening.yaml"
 
@@ -39,11 +49,18 @@ def _resolve_dir(path_str: str) -> Path:
     return p if p.is_absolute() else (PROJECT_ROOT / p)
 
 
+def _expand_blocks(blocks_map: dict[str, list[str]], block_names: list[str]) -> list[str]:
+    cols: list[str] = []
+    for name in block_names:
+        cols.extend(blocks_map[name])
+    return cols
+
+
 def _prepare_deepening_panel(
     deep_cfg: dict[str, Any],
     adv_cfg: dict[str, Any],
     base_cfg: dict[str, Any],
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, list[str], str]:
     data_cfg = base_cfg["data"]
     st_cfg = base_cfg["states"]
     tgt_cfg = adv_cfg["targets"]
@@ -55,6 +72,8 @@ def _prepare_deepening_panel(
     tables_dir.mkdir(parents=True, exist_ok=True)
 
     entity_level = data_cfg["entity_level"]
+    id_col = "entity_id" if entity_level == "account" else "manager_id"
+    state_order = get_state_order(st_cfg["scheme"])
     horizons = tuple(int(h) for h in tgt_cfg["horizons_months"])
 
     cleaned = clean_raw_dataset(output_dir=INTERIM_DATA_DIR / "cleaned")
@@ -87,7 +106,7 @@ def _prepare_deepening_panel(
 
     deep_feature_panel.to_csv(processed_dir / "client_monthly_deepening_features.csv", index=False)
     exo_health.to_csv(tables_dir / "deepening_exogenous_feature_health.csv", index=False)
-    return deep_feature_panel, exo_health, full_health
+    return deep_feature_panel, exo_health, full_health, state_order, id_col
 
 
 def run_deepening_prep(config_path: Path | str = DEFAULT_DEEPENING_CONFIG) -> dict[str, Any]:
@@ -98,7 +117,7 @@ def run_deepening_prep(config_path: Path | str = DEFAULT_DEEPENING_CONFIG) -> di
     out_cfg = deep_cfg["outputs"]
     processed_dir = _resolve_dir(out_cfg["processed_dir"])
 
-    deep_panel, exo_health, full_health = _prepare_deepening_panel(deep_cfg, adv_cfg, base_cfg)
+    deep_panel, exo_health, full_health, _, _ = _prepare_deepening_panel(deep_cfg, adv_cfg, base_cfg)
 
     aum_active = deep_panel[deep_panel["aum_window_active"] == 1.0]
     summary = {
@@ -134,6 +153,505 @@ def run_deepening_prep(config_path: Path | str = DEFAULT_DEEPENING_CONFIG) -> di
     return summary
 
 
+def run_deepening_compare(config_path: Path | str = DEFAULT_DEEPENING_CONFIG) -> dict[str, Any]:
+    """阶段 B：外生协变量模型对比（M2/M3 vs M4/M5）、前向增量对照（M2+单块）与留一剔除式消融（M4-单块）。"""
+    deep_cfg = load_yaml_config(config_path)
+    adv_cfg = load_yaml_config(deep_cfg["advanced_config"])
+    base_cfg = load_yaml_config(deep_cfg["baseline_config"])
+
+    out_cfg = deep_cfg["outputs"]
+    val_cfg = adv_cfg["validation"]
+    tgt_cfg = adv_cfg["targets"]
+    adv_mod_cfg = adv_cfg["models"]
+    deep_mod_cfg = deep_cfg["models"]
+    blk_exp_cfg = deep_cfg["block_experiments"]
+
+    processed_dir = _resolve_dir(out_cfg["processed_dir"])
+    tables_dir = _resolve_dir(out_cfg["tables_dir"])
+
+    deep_panel, _, _, state_order, id_col = _prepare_deepening_panel(deep_cfg, adv_cfg, base_cfg)
+
+    endo_blocks: dict[str, list[str]] = adv_cfg["feature_blocks"]
+    exo_blocks: dict[str, list[str]] = deep_cfg["exogenous_feature_blocks"]
+    all_blocks: dict[str, list[str]] = {**endo_blocks, **exo_blocks}
+    feat_to_block = {feat: b for b, feats in all_blocks.items() for feat in feats}
+
+    endo_block_names = list(endo_blocks.keys())
+    all_block_names = list(all_blocks.keys())
+    m2_cols = _expand_blocks(all_blocks, endo_block_names)
+    m4_cols = _expand_blocks(all_blocks, all_block_names)
+
+    horizons = tuple(int(h) for h in tgt_cfg["horizons_months"])
+    folds_cfg = val_cfg["folds"]
+    n_boot = int(val_cfg["bootstrap_resamples"])
+    seed = int(val_cfg["bootstrap_seed"])
+    ci_level = float(val_cfg["ci_level"])
+    alpha = float(adv_mod_cfg["m0_markov"]["smoothing_alpha"])
+
+    overall_rows: list[dict[str, Any]] = []
+    fold_frames: list[pd.DataFrame] = []
+    origin_frames: list[pd.DataFrame] = []
+    alert_rows: list[dict[str, Any]] = []
+    forward_inc_rows: list[dict[str, Any]] = []
+    ablation_rows: list[dict[str, Any]] = []
+    coef_frames: list[pd.DataFrame] = []
+
+    for h in horizons:
+        target_ym_col = f"target_ym_{h}m"
+
+        def _make_logit(cols: list[str], c_grid: list[float], ym_col: str = target_ym_col) -> Any:
+            def _fn(tr: pd.DataFrame, te: pd.DataFrame, tc: str) -> np.ndarray:
+                m = OriginConditionedLogitModel(
+                    state_order=state_order,
+                    feature_cols=cols,
+                    c_grid=c_grid,
+                    smoothing_alpha=alpha,
+                    random_state=seed,
+                )
+                m.fit(tr, target_col=tc, target_ym_col=ym_col)
+                return m.predict_proba(te)
+
+            return _fn
+
+        def _make_gbdt(cols: list[str], gcfg: dict[str, Any], ym_col: str = target_ym_col) -> Any:
+            def _fn(tr: pd.DataFrame, te: pd.DataFrame, tc: str) -> np.ndarray:
+                m = CalibratedGBDTTransitionModel(
+                    state_order=state_order,
+                    feature_cols=cols,
+                    max_depth=int(gcfg["max_depth"]),
+                    learning_rate=float(gcfg["learning_rate"]),
+                    max_iter=int(gcfg["max_iter"]),
+                    min_samples_leaf=int(gcfg["min_samples_leaf"]),
+                    l2_regularization=float(gcfg["l2_regularization"]),
+                    random_state=seed,
+                )
+                m.fit(tr, target_col=tc, target_ym_col=ym_col)
+                return m.predict_proba(te)
+
+            return _fn
+
+        model_specs = [
+            (
+                "M2_endogenous_logit",
+                _make_logit(m2_cols, deep_mod_cfg["m2_endogenous"]["c_grid"]),
+                len(m2_cols),
+            ),
+            (
+                "M3_endogenous_gbdt",
+                _make_gbdt(m2_cols, adv_mod_cfg["m3_gbdt_calibrated"]),
+                len(m2_cols),
+            ),
+            (
+                "M4_deepening_logit",
+                _make_logit(m4_cols, deep_mod_cfg["m4_deepening_logit"]["c_grid"]),
+                len(m4_cols),
+            ),
+            (
+                "M5_deepening_gbdt",
+                _make_gbdt(m4_cols, deep_mod_cfg["m5_deepening_gbdt"]),
+                len(m4_cols),
+            ),
+        ]
+
+        oof_by_model: dict[str, pd.DataFrame] = {}
+        res_by_model: dict[str, dict[str, Any]] = {}
+
+        for m_name, fit_fn, _ in model_specs:
+            res = evaluate_walk_forward_model(
+                model_name=m_name,
+                feature_panel=deep_panel,
+                folds_cfg=folds_cfg,
+                state_order=state_order,
+                horizon=h,
+                fit_predict_fn=fit_fn,
+                n_bootstrap=n_boot,
+                bootstrap_seed=seed,
+                ci_level=ci_level,
+                id_col=id_col,
+            )
+            res_by_model[m_name] = res
+            oof_by_model[m_name] = res["oof_predictions"]
+            if m_name in ("M4_deepening_logit", "M5_deepening_gbdt"):
+                res["oof_predictions"].to_csv(processed_dir / f"oof_{m_name}_{h}m.csv", index=False)
+            fold_frames.append(res["by_fold"])
+
+        oof_m2 = oof_by_model["M2_endogenous_logit"]
+        oof_m3 = oof_by_model["M3_endogenous_gbdt"]
+        oof_m4 = oof_by_model["M4_deepening_logit"]
+        ent_arr = oof_m2[id_col].to_numpy()
+
+        # 1) 主模型对比：全局、分起点与 3m 预警（配对 Cluster Bootstrap vs M2 与 vs M3）
+        for m_name, _, n_feats in model_specs:
+            oof = oof_by_model[m_name]
+            ov = dict(res_by_model[m_name]["overall"])
+            ov["n_features"] = n_feats
+
+            d_m2 = paired_cluster_bootstrap_diff(
+                oof["log_loss_i"].to_numpy(),
+                oof_m2["log_loss_i"].to_numpy(),
+                ent_arr,
+                n_resamples=n_boot,
+                ci_level=ci_level,
+                seed=seed,
+            )
+            d_m3 = paired_cluster_bootstrap_diff(
+                oof["log_loss_i"].to_numpy(),
+                oof_m3["log_loss_i"].to_numpy(),
+                ent_arr,
+                n_resamples=n_boot,
+                ci_level=ci_level,
+                seed=seed,
+            )
+            ov.update(
+                {
+                    "delta_ll_vs_m2": d_m2["delta_mean"],
+                    "delta_ll_vs_m2_ci_low": d_m2["ci_low"],
+                    "delta_ll_vs_m2_ci_high": d_m2["ci_high"],
+                    "sig_better_than_m2": d_m2["significantly_better"],
+                    "delta_ll_vs_m3": d_m3["delta_mean"],
+                    "delta_ll_vs_m3_ci_low": d_m3["ci_low"],
+                    "delta_ll_vs_m3_ci_high": d_m3["ci_high"],
+                    "sig_better_than_m3": d_m3["significantly_better"],
+                }
+            )
+            overall_rows.append(ov)
+
+            orig_df = res_by_model[m_name]["by_origin_state"].copy()
+            d2_list, d2_lo_list, d2_hi_list, d2_sig_list = [], [], [], []
+            d3_list, d3_sig_list = [], []
+            for o_st in orig_df["origin_state"]:
+                mask = (oof["origin_state"] == o_st).to_numpy()
+                r2 = paired_cluster_bootstrap_diff(
+                    oof.loc[mask, "log_loss_i"].to_numpy(),
+                    oof_m2.loc[mask, "log_loss_i"].to_numpy(),
+                    oof.loc[mask, id_col].to_numpy(),
+                    n_resamples=n_boot,
+                    ci_level=ci_level,
+                    seed=seed,
+                )
+                r3 = paired_cluster_bootstrap_diff(
+                    oof.loc[mask, "log_loss_i"].to_numpy(),
+                    oof_m3.loc[mask, "log_loss_i"].to_numpy(),
+                    oof.loc[mask, id_col].to_numpy(),
+                    n_resamples=n_boot,
+                    ci_level=ci_level,
+                    seed=seed,
+                )
+                d2_list.append(r2["delta_mean"])
+                d2_lo_list.append(r2["ci_low"])
+                d2_hi_list.append(r2["ci_high"])
+                d2_sig_list.append(r2["significantly_better"])
+                d3_list.append(r3["delta_mean"])
+                d3_sig_list.append(r3["significantly_better"])
+            orig_df["delta_ll_vs_m2"] = d2_list
+            orig_df["delta_ll_vs_m2_ci_low"] = d2_lo_list
+            orig_df["delta_ll_vs_m2_ci_high"] = d2_hi_list
+            orig_df["sig_better_than_m2"] = d2_sig_list
+            orig_df["delta_ll_vs_m3"] = d3_list
+            orig_df["sig_better_than_m3"] = d3_sig_list
+            origin_frames.append(orig_df)
+
+            if h == int(tgt_cfg["business_horizon"]):
+                for alert_name, key in (
+                    ("downgrade_to_empty_3m", "downgrade_alert"),
+                    ("reactivate_to_active_3m", "reactivation_alert"),
+                ):
+                    acfg = tgt_cfg[key]
+                    m_bin = compute_binary_alert_metrics(
+                        oof_df=oof,
+                        origin_states=acfg["origin_states"],
+                        positive_dest_states=acfg["positive_dest_states"],
+                        target_col=f"target_state_{h}m",
+                        id_col=id_col,
+                    )
+                    sub_mask = oof["origin_state"].isin(acfg["origin_states"]).to_numpy()
+                    y_bin = (
+                        oof.loc[sub_mask, f"target_state_{h}m"]
+                        .isin(acfg["positive_dest_states"])
+                        .astype(float)
+                        .to_numpy()
+                    )
+                    p_cols = [f"prob_{st}" for st in acfg["positive_dest_states"]]
+                    b_cur = (oof.loc[sub_mask, p_cols].sum(axis=1).to_numpy() - y_bin) ** 2
+                    b_m2 = (oof_m2.loc[sub_mask, p_cols].sum(axis=1).to_numpy() - y_bin) ** 2
+                    b_m3 = (oof_m3.loc[sub_mask, p_cols].sum(axis=1).to_numpy() - y_bin) ** 2
+                    sub_ent = oof.loc[sub_mask, id_col].to_numpy()
+                    db2 = paired_cluster_bootstrap_diff(
+                        b_cur, b_m2, sub_ent, n_resamples=n_boot, ci_level=ci_level, seed=seed
+                    )
+                    db3 = paired_cluster_bootstrap_diff(
+                        b_cur, b_m3, sub_ent, n_resamples=n_boot, ci_level=ci_level, seed=seed
+                    )
+                    alert_rows.append(
+                        {
+                            "model": m_name,
+                            "task": alert_name,
+                            **m_bin,
+                            "delta_brier_vs_m2": db2["delta_mean"],
+                            "delta_brier_vs_m2_ci_low": db2["ci_low"],
+                            "delta_brier_vs_m2_ci_high": db2["ci_high"],
+                            "sig_brier_better_m2": db2["significantly_better"],
+                            "delta_brier_vs_m3": db3["delta_mean"],
+                            "sig_brier_better_m3": db3["significantly_better"],
+                        }
+                    )
+
+        # 2) 实验一：前向增量对照（以 M2 纯内生为基准，逐块单独加入 1 个外生特征块）
+        for exo_name in blk_exp_cfg["forward_incremental_blocks"]:
+            cols_inc = _expand_blocks(all_blocks, [*endo_block_names, exo_name])
+            res_inc = evaluate_walk_forward_model(
+                model_name=f"M2_plus_{exo_name}",
+                feature_panel=deep_panel,
+                folds_cfg=folds_cfg,
+                state_order=state_order,
+                horizon=h,
+                fit_predict_fn=_make_logit(cols_inc, deep_mod_cfg["m4_deepening_logit"]["c_grid"]),
+                n_bootstrap=n_boot,
+                bootstrap_seed=seed,
+                ci_level=ci_level,
+                id_col=id_col,
+            )
+            oof_inc = res_inc["oof_predictions"]
+            d_all = paired_cluster_bootstrap_diff(
+                oof_inc["log_loss_i"].to_numpy(),
+                oof_m2["log_loss_i"].to_numpy(),
+                ent_arr,
+                n_resamples=n_boot,
+                ci_level=ci_level,
+                seed=seed,
+            )
+            s2_mask = (oof_inc["origin_state"] == "S2_存续观望").to_numpy()
+            s4_mask = (oof_inc["origin_state"] == "S4_深度沉睡").to_numpy()
+            d_s2 = paired_cluster_bootstrap_diff(
+                oof_inc.loc[s2_mask, "log_loss_i"].to_numpy(),
+                oof_m2.loc[s2_mask, "log_loss_i"].to_numpy(),
+                oof_inc.loc[s2_mask, id_col].to_numpy(),
+                n_resamples=n_boot,
+                ci_level=ci_level,
+                seed=seed,
+            )
+            d_s4 = paired_cluster_bootstrap_diff(
+                oof_inc.loc[s4_mask, "log_loss_i"].to_numpy(),
+                oof_m2.loc[s4_mask, "log_loss_i"].to_numpy(),
+                oof_inc.loc[s4_mask, id_col].to_numpy(),
+                n_resamples=n_boot,
+                ci_level=ci_level,
+                seed=seed,
+            )
+
+            row_inc: dict[str, Any] = {
+                "horizon_m": h,
+                "block_combo": f"M2 + {exo_name}",
+                "added_block": exo_name,
+                "n_features": len(cols_inc),
+                "log_loss": res_inc["overall"]["log_loss"],
+                "brier_score": res_inc["overall"]["brier_score"],
+                "delta_ll_vs_m2": d_all["delta_mean"],
+                "delta_ll_vs_m2_ci_low": d_all["ci_low"],
+                "delta_ll_vs_m2_ci_high": d_all["ci_high"],
+                "sig_better_than_m2": d_all["significantly_better"],
+                "s2_delta_ll_vs_m2": d_s2["delta_mean"],
+                "s2_sig_better_than_m2": d_s2["significantly_better"],
+                "s4_delta_ll_vs_m2": d_s4["delta_mean"],
+                "s4_sig_better_than_m2": d_s4["significantly_better"],
+                "downgrade_pr_auc_3m": np.nan,
+                "reactivation_pr_auc_3m": np.nan,
+            }
+            if h == int(tgt_cfg["business_horizon"]):
+                dg = compute_binary_alert_metrics(
+                    oof_df=oof_inc,
+                    origin_states=tgt_cfg["downgrade_alert"]["origin_states"],
+                    positive_dest_states=tgt_cfg["downgrade_alert"]["positive_dest_states"],
+                    target_col=f"target_state_{h}m",
+                    id_col=id_col,
+                )
+                rc = compute_binary_alert_metrics(
+                    oof_df=oof_inc,
+                    origin_states=tgt_cfg["reactivation_alert"]["origin_states"],
+                    positive_dest_states=tgt_cfg["reactivation_alert"]["positive_dest_states"],
+                    target_col=f"target_state_{h}m",
+                    id_col=id_col,
+                )
+                row_inc["downgrade_pr_auc_3m"] = dg["pr_auc"]
+                row_inc["reactivation_pr_auc_3m"] = rc["pr_auc"]
+            forward_inc_rows.append(row_inc)
+
+        # 3) 实验二：真正意义的留一剔除式消融（以 M4 全 62 维为基准，逐块移除单个特征块）
+        #    注意符号定义：delta_ll_vs_full = LL(Full - block) - LL(Full)
+        #    > 0 表示剔除该块导致损失显著恶化（不可替代）；< 0 表示剔除后反而变好（冗余/增噪）
+        for drop_name in blk_exp_cfg["ablation_drop_blocks"]:
+            keep_blocks = [b for b in all_block_names if b != drop_name]
+            cols_abl = _expand_blocks(all_blocks, keep_blocks)
+            res_abl = evaluate_walk_forward_model(
+                model_name=f"M4_minus_{drop_name}",
+                feature_panel=deep_panel,
+                folds_cfg=folds_cfg,
+                state_order=state_order,
+                horizon=h,
+                fit_predict_fn=_make_logit(cols_abl, deep_mod_cfg["m4_deepening_logit"]["c_grid"]),
+                n_bootstrap=n_boot,
+                bootstrap_seed=seed,
+                ci_level=ci_level,
+                id_col=id_col,
+            )
+            oof_abl = res_abl["oof_predictions"]
+            d_full = paired_cluster_bootstrap_diff(
+                oof_abl["log_loss_i"].to_numpy(),
+                oof_m4["log_loss_i"].to_numpy(),
+                ent_arr,
+                n_resamples=n_boot,
+                ci_level=ci_level,
+                seed=seed,
+            )
+            s2_mask = (oof_abl["origin_state"] == "S2_存续观望").to_numpy()
+            s4_mask = (oof_abl["origin_state"] == "S4_深度沉睡").to_numpy()
+            d_s2 = paired_cluster_bootstrap_diff(
+                oof_abl.loc[s2_mask, "log_loss_i"].to_numpy(),
+                oof_m4.loc[s2_mask, "log_loss_i"].to_numpy(),
+                oof_abl.loc[s2_mask, id_col].to_numpy(),
+                n_resamples=n_boot,
+                ci_level=ci_level,
+                seed=seed,
+            )
+            d_s4 = paired_cluster_bootstrap_diff(
+                oof_abl.loc[s4_mask, "log_loss_i"].to_numpy(),
+                oof_m4.loc[s4_mask, "log_loss_i"].to_numpy(),
+                oof_abl.loc[s4_mask, id_col].to_numpy(),
+                n_resamples=n_boot,
+                ci_level=ci_level,
+                seed=seed,
+            )
+            ablation_rows.append(
+                {
+                    "horizon_m": h,
+                    "ablation_combo": f"M4 Full - {drop_name}",
+                    "dropped_block": drop_name,
+                    "is_exogenous_block": drop_name in exo_blocks,
+                    "n_features": len(cols_abl),
+                    "log_loss": res_abl["overall"]["log_loss"],
+                    "brier_score": res_abl["overall"]["brier_score"],
+                    "delta_ll_vs_full": d_full["delta_mean"],
+                    "delta_ll_vs_full_ci_low": d_full["ci_low"],
+                    "delta_ll_vs_full_ci_high": d_full["ci_high"],
+                    "sig_hurts_when_dropped": bool(d_full["ci_low"] > 0.0),
+                    "sig_helps_when_dropped": bool(d_full["ci_high"] < 0.0),
+                    "s2_delta_ll_vs_full": d_s2["delta_mean"],
+                    "s4_delta_ll_vs_full": d_s4["delta_mean"],
+                }
+            )
+
+        # 4) 全量样本拟合 M4 导出标准化回归系数（仅用于驱动归因解释，不参与样本外评分）
+        valid_full = deep_panel[
+            deep_panel[f"target_state_{h}m"].notna() & deep_panel[target_ym_col].notna()
+        ].copy()
+        m4_full = OriginConditionedLogitModel(
+            state_order=state_order,
+            feature_cols=m4_cols,
+            c_grid=deep_mod_cfg["m4_deepening_logit"]["c_grid"],
+            smoothing_alpha=alpha,
+            random_state=seed,
+        ).fit(valid_full, target_col=f"target_state_{h}m", target_ym_col=target_ym_col)
+        cdf = m4_full.extract_coefficients()
+        cdf["horizon_m"] = h
+        cdf["feature_block"] = cdf["feature"].map(feat_to_block)
+        cdf["is_exogenous"] = cdf["feature_block"].isin(exo_blocks)
+        coef_frames.append(cdf)
+
+    overall_df = pd.DataFrame(overall_rows)
+    fold_df = pd.concat(fold_frames, ignore_index=True)
+    origin_df = pd.concat(origin_frames, ignore_index=True)
+    alerts_df = pd.DataFrame(alert_rows)
+    forward_df = pd.DataFrame(forward_inc_rows)
+    ablation_df = pd.DataFrame(ablation_rows)
+    coef_df = pd.concat(coef_frames, ignore_index=True)
+
+    overall_df.to_csv(tables_dir / "deepening_model_comparison_overall.csv", index=False)
+    fold_df.to_csv(tables_dir / "deepening_model_comparison_by_fold.csv", index=False)
+    origin_df.to_csv(tables_dir / "deepening_model_comparison_by_origin.csv", index=False)
+    alerts_df.to_csv(tables_dir / "deepening_model_comparison_alerts.csv", index=False)
+    forward_df.to_csv(tables_dir / "deepening_forward_incremental.csv", index=False)
+    ablation_df.to_csv(tables_dir / "deepening_leave_one_block_out_ablation.csv", index=False)
+    coef_df.to_csv(tables_dir / "deepening_m4_top_coefficients.csv", index=False)
+
+    summary = {
+        "config_name": deep_cfg["name"],
+        "overall_comparison": overall_rows,
+        "alerts_3m": alert_rows,
+        "forward_incremental": forward_inc_rows,
+        "leave_one_block_out_ablation": ablation_rows,
+    }
+    (processed_dir / "deepening_compare_summary.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2, default=str),
+        encoding="utf-8",
+    )
+
+    print("=== 1. 主模型对比（M2/M3 纯内生 vs M4/M5 全 62 维）===")
+    print(
+        overall_df[
+            [
+                "horizon_m",
+                "model",
+                "n_features",
+                "log_loss",
+                "brier_score",
+                "ece",
+                "delta_ll_vs_m2",
+                "sig_better_than_m2",
+                "delta_ll_vs_m3",
+                "sig_better_than_m3",
+            ]
+        ].to_string(index=False)
+    )
+    print("\n=== 2. 3 个月业务预警对比 ===")
+    print(
+        alerts_df[
+            [
+                "task",
+                "model",
+                "pr_auc",
+                "auroc",
+                "top20_capture_pct",
+                "top20_lift",
+                "brier_binary",
+                "delta_brier_vs_m2",
+                "sig_brier_better_m2",
+            ]
+        ].to_string(index=False)
+    )
+    print("\n=== 3. 前向增量对照（M2 + 单外生块）===")
+    print(
+        forward_df[
+            [
+                "horizon_m",
+                "block_combo",
+                "log_loss",
+                "delta_ll_vs_m2",
+                "sig_better_than_m2",
+                "s2_delta_ll_vs_m2",
+                "s4_delta_ll_vs_m2",
+                "downgrade_pr_auc_3m",
+                "reactivation_pr_auc_3m",
+            ]
+        ].to_string(index=False)
+    )
+    print("\n=== 4. 留一剔除式消融（M4 Full - 单块；正值=不可替代，负值=冗余增噪）===")
+    print(
+        ablation_df[
+            [
+                "horizon_m",
+                "ablation_combo",
+                "log_loss",
+                "delta_ll_vs_full",
+                "sig_hurts_when_dropped",
+                "sig_helps_when_dropped",
+                "s2_delta_ll_vs_full",
+                "s4_delta_ll_vs_full",
+            ]
+        ].to_string(index=False)
+    )
+    return summary
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="运行第 3 周深化版分析流水线")
     parser.add_argument(
@@ -146,12 +664,14 @@ def main() -> None:
         "--stage",
         type=str,
         default="prep",
-        choices=["prep"],
-        help="执行阶段：prep=外生特征构建与健康体检",
+        choices=["prep", "compare"],
+        help="执行阶段：prep=外生特征构建与体检，compare=主模型对比+前向增量+留一剔除式消融",
     )
     args = parser.parse_args()
     if args.stage == "prep":
         run_deepening_prep(args.config)
+    elif args.stage == "compare":
+        run_deepening_compare(args.config)
 
 
 if __name__ == "__main__":

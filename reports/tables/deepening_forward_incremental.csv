@@ -1,0 +1,7 @@
+horizon_m,block_combo,added_block,n_features,log_loss,brier_score,delta_ll_vs_m2,delta_ll_vs_m2_ci_low,delta_ll_vs_m2_ci_high,sig_better_than_m2,s2_delta_ll_vs_m2,s2_sig_better_than_m2,s4_delta_ll_vs_m2,s4_sig_better_than_m2,downgrade_pr_auc_3m,reactivation_pr_auc_3m
+1,M2 + client_profile,client_profile,42,0.13606,0.07005,0.00346,0.00118,0.00571,False,0.02832,False,0.00015,False,,
+1,M2 + rating_and_aum,rating_and_aum,44,0.13082,0.06925,-0.00178,-0.00473,0.00139,False,-0.00098,False,-0.00361,False,,
+1,M2 + market_regime,market_regime,44,0.13164,0.06843,-0.00097,-0.00303,0.00116,False,-0.00356,False,-0.00101,False,,
+3,M2 + client_profile,client_profile,42,0.35244,0.18636,0.0092,0.00317,0.01631,False,0.00725,False,0.0147,False,0.6005,0.0565
+3,M2 + rating_and_aum,rating_and_aum,44,0.32991,0.18093,-0.01333,-0.02021,-0.00686,True,-0.03385,True,-0.02215,True,0.6224,0.1133
+3,M2 + market_regime,market_regime,44,0.33971,0.18413,-0.00353,-0.00862,0.00162,False,-0.02293,False,-0.00828,False,0.6053,0.0677

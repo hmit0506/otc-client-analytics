@@ -7,16 +7,26 @@ from dataclasses import replace
 import numpy as np
 import pandas as pd
 
-from otc_client_analytics.config import CONFIGS_DIR, DEFAULT_BASELINE_CONFIG, load_yaml_config
+from otc_client_analytics.config import (
+    CONFIGS_DIR,
+    DEFAULT_BASELINE_CONFIG,
+    REPORTS_DIR,
+    load_yaml_config,
+)
 from otc_client_analytics.data.cleaning import clean_raw_dataset
 from otc_client_analytics.data.loader import load_raw_csv
 from otc_client_analytics.data.panel import build_monthly_behavior_panel
+from otc_client_analytics.models.classifiers import (
+    CalibratedGBDTTransitionModel,
+    OriginConditionedLogitModel,
+)
+from otc_client_analytics.models.evaluation import generate_walk_forward_splits
 from otc_client_analytics.models.exogenous_features import build_deepening_feature_panel
 from otc_client_analytics.models.features import (
     build_advanced_feature_panel,
     summarize_feature_health,
 )
-from otc_client_analytics.states.definitions import assign_states
+from otc_client_analytics.states.definitions import assign_states, get_state_order
 
 
 def test_deepening_exogenous_health_and_bounds(tmp_path) -> None:
@@ -135,3 +145,69 @@ def test_deepening_strict_causality_under_future_truncation(tmp_path) -> None:
             atol=1e-7,
             err_msg=f"深化版特征 {col} 存在未来信息泄露！",
         )
+
+
+def test_deepening_m4_m5_reproducibility_and_compare_invariants(tmp_path) -> None:
+    """验证 M4/M5 固定种子可复现性，以及深化版与进阶版 M2 基准的严格一致性和双视角实验表结构。"""
+    deep_cfg = load_yaml_config(CONFIGS_DIR / "deepening.yaml")
+    adv_cfg = load_yaml_config(CONFIGS_DIR / "advanced.yaml")
+    base_cfg = load_yaml_config(DEFAULT_BASELINE_CONFIG)
+
+    cleaned = clean_raw_dataset(output_dir=tmp_path / "cleaned")
+    market_daily = load_raw_csv("market_daily")
+    panel = build_monthly_behavior_panel(cleaned, entity_level="account", fx_mode="valuation_date")
+    st_panel = assign_states(panel, base_cfg["states"])
+    adv_feat = build_advanced_feature_panel(cleaned, st_panel, base_cfg, horizons=(1, 3))
+    deep_feat = build_deepening_feature_panel(cleaned, adv_feat, market_daily, base_cfg)
+
+    state_order = get_state_order(base_cfg["states"]["scheme"])
+    splits = generate_walk_forward_splits(deep_feat, adv_cfg["validation"]["folds"], horizon=3)
+    fold = splits[0]
+    all_cols = [
+        c
+        for cols in (*adv_cfg["feature_blocks"].values(), *deep_cfg["exogenous_feature_blocks"].values())
+        for c in cols
+    ]
+
+    m4_a = OriginConditionedLogitModel(
+        state_order=state_order, feature_cols=all_cols, c_grid=[0.05, 0.5], random_state=42
+    ).fit(fold.train_df, target_col="target_state_3m", target_ym_col="target_ym_3m")
+    m4_b = OriginConditionedLogitModel(
+        state_order=state_order, feature_cols=all_cols, c_grid=[0.05, 0.5], random_state=42
+    ).fit(fold.train_df, target_col="target_state_3m", target_ym_col="target_ym_3m")
+    p4_a = m4_a.predict_proba(fold.test_df)
+    p4_b = m4_b.predict_proba(fold.test_df)
+    np.testing.assert_allclose(p4_a, p4_b, atol=1e-12)
+    np.testing.assert_allclose(p4_a.sum(axis=1), 1.0, atol=1e-9)
+
+    m5_a = CalibratedGBDTTransitionModel(
+        state_order=state_order, feature_cols=all_cols, max_iter=30, random_state=42
+    ).fit(fold.train_df, target_col="target_state_3m", target_ym_col="target_ym_3m")
+    m5_b = CalibratedGBDTTransitionModel(
+        state_order=state_order, feature_cols=all_cols, max_iter=30, random_state=42
+    ).fit(fold.train_df, target_col="target_state_3m", target_ym_col="target_ym_3m")
+    p5_a = m5_a.predict_proba(fold.test_df)
+    p5_b = m5_b.predict_proba(fold.test_df)
+    np.testing.assert_allclose(p5_a, p5_b, atol=1e-12)
+    np.testing.assert_allclose(p5_a.sum(axis=1), 1.0, atol=1e-9)
+
+    # 校验深化版阶段 B 产物与第 2 周 M2 基准严格对齐（苹果对苹果）
+    tables_dir = REPORTS_DIR / "tables"
+    deep_ov = pd.read_csv(tables_dir / "deepening_model_comparison_overall.csv")
+    adv_ov = pd.read_csv(tables_dir / "advanced_model_comparison_overall.csv")
+    for h in (1, 3):
+        ll_deep_m2 = float(
+            deep_ov[(deep_ov["model"] == "M2_endogenous_logit") & (deep_ov["horizon_m"] == h)]["log_loss"].iloc[0]
+        )
+        ll_adv_m2 = float(
+            adv_ov[(adv_ov["model"] == "M2_behavioral_logit") & (adv_ov["horizon_m"] == h)]["log_loss"].iloc[0]
+        )
+        np.testing.assert_allclose(ll_deep_m2, ll_adv_m2, atol=1e-6)
+
+    fwd = pd.read_csv(tables_dir / "deepening_forward_incremental.csv")
+    abl = pd.read_csv(tables_dir / "deepening_leave_one_block_out_ablation.csv")
+    assert len(fwd) == 6  # 3 exogenous blocks x 2 horizons
+    assert len(abl) == 14  # 7 dropped blocks x 2 horizons
+    assert set(fwd["added_block"]) == {"client_profile", "rating_and_aum", "market_regime"}
+    assert "maturity_schedule" in set(abl["dropped_block"])
+

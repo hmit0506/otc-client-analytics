@@ -1,0 +1,15 @@
+horizon_m,ablation_combo,dropped_block,is_exogenous_block,n_features,log_loss,brier_score,delta_ll_vs_full,delta_ll_vs_full_ci_low,delta_ll_vs_full_ci_high,sig_hurts_when_dropped,sig_helps_when_dropped,s2_delta_ll_vs_full,s4_delta_ll_vs_full
+1,M4 Full - maturity_schedule,maturity_schedule,False,57,0.14528,0.07899,0.0137,0.00952,0.01828,True,False,0.13775,0.0
+1,M4 Full - trading_momentum,trading_momentum,False,53,0.1318,0.0695,0.00022,-0.0015,0.00192,False,False,-0.00893,0.0
+1,M4 Full - lifecycle_stress,lifecycle_stress,False,54,0.12976,0.06905,-0.00182,-0.00449,0.00049,False,False,-0.01701,0.0
+1,M4 Full - product_and_history,product_and_history,False,57,0.13044,0.06889,-0.00113,-0.00306,0.0006,False,False,-0.00979,0.00029
+1,M4 Full - client_profile,client_profile,True,54,0.12929,0.06838,-0.00229,-0.00395,-0.00064,False,True,-0.01516,-0.00063
+1,M4 Full - rating_and_aum,rating_and_aum,True,52,0.13479,0.0698,0.00321,-0.00044,0.00716,False,False,-0.00153,0.00324
+1,M4 Full - market_regime,market_regime,True,52,0.13323,0.07006,0.00165,-0.00051,0.00406,False,False,0.0014,0.00156
+3,M4 Full - maturity_schedule,maturity_schedule,False,57,0.35916,0.19529,0.02481,0.01594,0.03511,True,False,0.2004,0.0
+3,M4 Full - trading_momentum,trading_momentum,False,53,0.33986,0.18492,0.00551,0.00204,0.00891,True,False,0.00803,0.0
+3,M4 Full - lifecycle_stress,lifecycle_stress,False,54,0.34084,0.18598,0.00649,0.00286,0.01002,True,False,0.00491,0.0
+3,M4 Full - product_and_history,product_and_history,False,57,0.33309,0.18119,-0.00127,-0.00573,0.00284,False,False,-0.00185,0.00092
+3,M4 Full - client_profile,client_profile,True,54,0.33071,0.1814,-0.00364,-0.00709,-0.00016,False,True,-0.00269,-0.00487
+3,M4 Full - rating_and_aum,rating_and_aum,True,52,0.34344,0.18584,0.00909,0.00438,0.01439,True,False,0.01866,0.01029
+3,M4 Full - market_regime,market_regime,True,52,0.33736,0.18315,0.00301,-0.00105,0.00746,False,False,0.00236,0.0069
