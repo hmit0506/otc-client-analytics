@@ -55,11 +55,11 @@ OTC_Client_Analytics/
 ├── notebooks/                     # 临时探索性分析草稿（核心逻辑沉淀于 src/）
 ├── tests/                         # 数据钩稽、因果防泄露与流水线回归测试
 ├── docs/
-│   ├── data_audit_log_v2.md       # 数据质量审计与异常治理报告（DQ-01 ～ DQ-09）
-│   ├── methodology_baseline_v2.md # 基础版口径说明、统计方法与实证结果
-│   └── methodology_advanced_v2.md # 进阶版零泄露预测框架、对比验证与案例解读
+│   ├── data_audit_log.md          # 数据质量审计与异常治理报告（DQ-01 ～ DQ-09）
+│   ├── methodology_baseline.md    # 基础版口径说明、统计方法与实证结果
+│   └── methodology_advanced.md    # 进阶版零泄露预测框架、对比验证与案例解读
 └── reports/                       # 最终研究报告与导出产物
-    ├── figures/                   # 导出图表（基础版 fig01～fig05，进阶版 fig06～fig09）
+    ├── figures/                   # 导出图表（基础版 fig00～fig05，进阶版 fig06～fig09）
     └── tables/                    # 导出统计、前向增量对照与诊断表
 ```
 

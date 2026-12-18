@@ -37,6 +37,7 @@ from otc_client_analytics.visualization.baseline_plots import (
     plot_anonymized_client_timelines,
     plot_sensitivity_comparison,
     plot_sojourn_km_curves,
+    plot_state_definition_rationale,
     plot_state_distribution_over_time,
     plot_transition_matrix_heatmap,
     select_representative_cases,
@@ -96,10 +97,12 @@ def run_baseline_pipeline(config_path: Path | str = DEFAULT_BASELINE_CONFIG) -> 
     )
 
     primary_step = int(tr_cfg["primary_step_months"])
+    trans_probs: dict[int, pd.DataFrame] = {}
     for step in tr_cfg["diagnostic_steps_months"]:
         probs_s, counts_s, uniq_s = compute_transition_matrices(
             state_panel, state_order=state_order, id_col=id_col, step=int(step)
         )
+        trans_probs[int(step)] = probs_s
         probs_s.round(4).to_csv(tables_dir / f"baseline_transition_prob_{step}m.csv")
         counts_s.to_csv(tables_dir / f"baseline_transition_counts_{step}m.csv")
         uniq_s.to_csv(tables_dir / f"baseline_transition_unique_entities_{step}m.csv")
@@ -157,7 +160,15 @@ def run_baseline_pipeline(config_path: Path | str = DEFAULT_BASELINE_CONFIG) -> 
     cases = select_representative_cases(state_panel, cleaned.accounts_clean, id_col=id_col)
     pd.DataFrame(cases).to_csv(processed_dir / "case_study_selection.csv", index=False)
 
-    # 7) 生成 5 张基础版核心图表
+    # 7) 生成 6 张基础版核心图表（含 fig00 状态定义实证依据图）
+    if 1 in trans_probs and 3 in trans_probs and st_cfg["scheme"] == "5_state":
+        plot_state_definition_rationale(
+            state_panel=state_panel,
+            trans_1m_prob=trans_probs[1],
+            trans_3m_prob=trans_probs[3],
+            output_path=figures_dir / "fig00_state_definition_rationale.png",
+            id_col=id_col,
+        )
     plot_state_distribution_over_time(
         monthly_counts, state_order, figures_dir / "fig01_state_distribution_over_time.png"
     )

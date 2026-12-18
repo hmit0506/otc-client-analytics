@@ -152,6 +152,14 @@ def plot_model_comparison_and_incremental_blocks(
             ax2.text(hi + 0.0012, yi, f"{d:+.4f}{tag}", ha="left", va="center", fontsize=8.3, fontweight="semibold", color="#B91C1C")
 
     fig.suptitle("第 2 周进阶版对比结果：规则时钟剥离与核心业务特征增量贡献（2024-07 ～ 2026-09 样本外）", fontsize=13, fontweight="semibold", y=1.02)
+    fig.text(
+        0.5,
+        -0.03,
+        "注：左图误差棒为各模型绝对 Log-Loss 的非配对边际 95% CI（含跨客户难度方差）；模型间显著性由右图及附表中的“同客户配对差值 Cluster Bootstrap”检验得出。",
+        ha="center",
+        fontsize=8.4,
+        color="#475569",
+    )
     fig.tight_layout()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, bbox_inches="tight")
@@ -244,6 +252,14 @@ def plot_origin_state_gain_breakdown(
         bbox={"boxstyle": "round,pad=0.3", "facecolor": "#F8FAFC", "edgecolor": "#CBD5E1"},
     )
 
+    fig.text(
+        0.5,
+        -0.03,
+        "注：S0 零持仓零交易，M1 时长已覆盖全部信号；S3 空仓存在“连击≥4月必转S4”硬阶跃门槛，树模型 M3 单次切分即可命中（-0.057）；主力客群 S1 上线性 M2（0.442）略胜 M3（0.447）。",
+        ha="center",
+        fontsize=8.4,
+        color="#475569",
+    )
     fig.tight_layout()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, bbox_inches="tight")
@@ -331,15 +347,35 @@ def plot_downgrade_alert_diagnostics(
                     by.append(float(y_true[mask].mean()))
             ax_cal.scatter(bx, by, color=color, s=48, zorder=5, label=MODEL_LABELS[m_name])
 
-    # PR 面板修饰
+    # PR 面板修饰与 M1 断崖/横平机理旁注
     if base_rate is not None:
         ax_pr.axhline(base_rate, color="#CBD5E1", linestyle=":", linewidth=1.3, label=f"随机基准 ({base_rate:.3f})")
+    ax_pr.annotate(
+        "M1 前16%高分:\n仅靠时钟捞出54户\n已空仓边缘样本",
+        xy=(0.15, 0.72),
+        xytext=(0.24, 0.87),
+        fontsize=7.6,
+        color="#0369A1",
+        fontweight="semibold",
+        bbox={"boxstyle": "round,pad=0.22", "facecolor": "#F0F9FF", "edgecolor": "#7DD3FC", "alpha": 0.93},
+        arrowprops={"arrowstyle": "->", "color": "#0284C7", "lw": 1.0},
+    )
+    ax_pr.annotate(
+        "M1 0.23~0.70 横平(~30%):\n看不到到期日历，在600+普通\nS2间失去排序区分度",
+        xy=(0.48, 0.31),
+        xytext=(0.17, 0.06),
+        fontsize=7.6,
+        color="#0369A1",
+        fontweight="semibold",
+        bbox={"boxstyle": "round,pad=0.22", "facecolor": "#F0F9FF", "edgecolor": "#7DD3FC", "alpha": 0.93},
+        arrowprops={"arrowstyle": "->", "color": "#0284C7", "lw": 1.0},
+    )
     ax_pr.set_xlim(0, 1.0)
     ax_pr.set_ylim(0, 1.02)
     ax_pr.set_xlabel("召回率 Recall", fontsize=10, fontweight="semibold")
     ax_pr.set_ylabel("精确率 Precision", fontsize=10, fontweight="semibold")
     ax_pr.set_title("A. Precision-Recall 曲线", fontsize=11.5, fontweight="semibold", pad=8)
-    ax_pr.legend(loc="upper right", frameon=True, facecolor="white", fontsize=8.0)
+    ax_pr.legend(loc="upper right", frameon=True, facecolor="white", fontsize=7.8)
 
     # Gains 面板修饰
     ax_gain.plot([0, 100], [0, 100], color="#CBD5E1", linestyle=":", linewidth=1.3, label="随机排序")
@@ -366,6 +402,14 @@ def plot_downgrade_alert_diagnostics(
         fontweight="semibold",
         y=1.03,
     )
+    fig.text(
+        0.5,
+        -0.04,
+        "注：A 图清晰揭示 M1 仅靠时钟只能捞出前 16% 已空仓边缘户，随后在 S2 观望户中失去区分度；M2/M3 凭合约到期排期在 Recall 20%~70% 区间稳住 55%~80% 精确率。\nC 图中 M0 呈多散点系 5 个滚动折各自拟合的 S1/S2 基准率微移所致；M1 预测上限仅 36% 且高分箱高估，M2/M3 延伸至 63% 仍紧贴 45° 校准线。",
+        ha="center",
+        fontsize=8.2,
+        color="#475569",
+    )
     fig.tight_layout()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, bbox_inches="tight")
@@ -378,7 +422,7 @@ def select_early_warning_cases(
     oof_m2_3m: pd.DataFrame,
     id_col: str = "entity_id",
 ) -> list[dict[str, Any]]:
-    """确定性挑选 3 个样本外期（2024-04 起）典型匿名预警案例：2 个真实退坡提前预警 + 1 个稳健活跃低误报对照。"""
+    """确定性挑选 3 个样本外期（2024-04 起）典型匿名预警案例：2 个“仓位仍显著存续时提前预警”真案例 + 1 个稳健活跃零误报对照。"""
     p_cols = ["prob_S3_短期休眠", "prob_S4_深度沉睡"]
     m2 = oof_m2_3m[[id_col, "origin_ym", "origin_state", "target_state_3m", *p_cols]].copy()
     m2["m2_risk"] = m2[p_cols].sum(axis=1)
@@ -387,7 +431,18 @@ def select_early_warning_cases(
 
     merged = m2.merge(m0[[id_col, "origin_ym", "m0_risk"]], on=[id_col, "origin_ym"], how="inner")
     merged = merged.merge(
-        feature_panel[[id_col, "ym", "client_type", "outstanding_notional_cny", "maturing_notional_share_3m", "knock_in_count_1m"]],
+        feature_panel[
+            [
+                id_col,
+                "ym",
+                "client_type",
+                "outstanding_notional_cny",
+                "live_contract_count",
+                "maturing_notional_share_3m",
+                "all_positions_mature_within_3m",
+                "knock_in_count_1m",
+            ]
+        ],
         left_on=[id_col, "origin_ym"],
         right_on=[id_col, "ym"],
         how="left",
@@ -396,17 +451,31 @@ def select_early_warning_cases(
     cases: list[dict[str, Any]] = []
     used: set[str] = set()
 
-    # 汇总每个实体在样本外期的预警轨迹特征
+    # 汇总每个实体在样本外期的预警轨迹特征（严格要求预警时手里仍有真实存续本金 >= 0.5 亿且有在手合约，杜绝“已空仓才报警”）
     cand_rows: list[dict[str, Any]] = []
     for eid, g in merged.sort_values("origin_ym").groupby(id_col, sort=True):
         if len(g) < 18:
             continue
         states = g["origin_state"].tolist()
-        # 是否从 S1/S2 真实进入 S3/S4
         in_book = g["origin_state"].isin(["S1_活跃交易", "S2_存续观望"])
-        dropped = in_book & g["target_state_3m"].isin(["S3_短期休眠", "S4_深度沉睡"])
-        first_drop_risk = float(g.loc[dropped, "m2_risk"].max()) if dropped.any() else 0.0
-        first_drop_m0 = float(g.loc[dropped, "m0_risk"].max()) if dropped.any() else 0.0
+        target_sleep = g["target_state_3m"].isin(["S3_短期休眠", "S4_深度沉睡"])
+        has_live_book = (g["outstanding_notional_cny"] >= 5e7) & (g["live_contract_count"] >= 1)
+
+        pre_empty_cliff = in_book & target_sleep & has_live_book & (g["all_positions_mature_within_3m"] == 1)
+        pre_empty_s1_cliff = pre_empty_cliff & (g["origin_state"] == "S1_活跃交易")
+        pre_empty_s2_cliff = pre_empty_cliff & (g["origin_state"] == "S2_存续观望")
+
+        max_m2_pre_cliff = float(g.loc[pre_empty_cliff, "m2_risk"].max()) if pre_empty_cliff.any() else 0.0
+        max_m0_pre_cliff = float(g.loc[pre_empty_cliff, "m0_risk"].max()) if pre_empty_cliff.any() else 0.0
+        max_m2_s1_cliff = float(g.loc[pre_empty_s1_cliff, "m2_risk"].max()) if pre_empty_s1_cliff.any() else 0.0
+        max_m2_s2_cliff = float(g.loc[pre_empty_s2_cliff, "m2_risk"].max()) if pre_empty_s2_cliff.any() else 0.0
+
+        # 记录首个触发 >=60% 的真在盘到期悬崖月（用于图面精准标注）
+        hi_pre = g[pre_empty_cliff & (g["m2_risk"] >= 0.60)]
+        first_warn_ym = str(hi_pre.iloc[0]["origin_ym"]) if len(hi_pre) > 0 else ""
+        first_warn_not_yi = float(hi_pre.iloc[0]["outstanding_notional_cny"] / 1e8) if len(hi_pre) > 0 else 0.0
+        first_warn_risk = float(hi_pre.iloc[0]["m2_risk"]) if len(hi_pre) > 0 else 0.0
+
         max_notional_yi = float(g["outstanding_notional_cny"].max() / 1e8)
         starts_active = states[0] == "S1_活跃交易"
         ends_sleep = states[-1] in ("S3_短期休眠", "S4_深度沉睡")
@@ -415,54 +484,72 @@ def select_early_warning_cases(
             {
                 id_col: eid,
                 "client_type": str(g["client_type"].iloc[0]),
-                "n_oos": len(g),
                 "starts_active": starts_active,
                 "ends_sleep": ends_sleep,
                 "always_active": always_active,
-                "n_dropped_obs": int(dropped.sum()),
-                "max_m2_risk_on_drop": first_drop_risk,
-                "max_m0_risk_on_drop": first_drop_m0,
-                "risk_advantage": first_drop_risk - first_drop_m0,
+                "n_pre_cliff_months": int(pre_empty_cliff.sum()),
+                "max_m2_pre_cliff": max_m2_pre_cliff,
+                "max_m2_s1_cliff": max_m2_s1_cliff,
+                "max_m2_s2_cliff": max_m2_s2_cliff,
+                "risk_advantage": max_m2_pre_cliff - max_m0_pre_cliff,
                 "max_notional_yi": max_notional_yi,
                 "max_m2_risk_all": float(g["m2_risk"].max()),
-                "has_s2": "S2_存续观望" in states,
+                "first_warn_ym": first_warn_ym,
+                "first_warn_not_yi": first_warn_not_yi,
+                "first_warn_risk": first_warn_risk,
             }
         )
     cdf = pd.DataFrame(cand_rows)
 
-    # 案例 1：由 S1 经 S2 滑入休眠/沉睡，且 M2 提前拉响高风险警报的大中型客户
+    # 案例 A：活跃核心大户在仍处 S1 且手握显著存续本金时，M2 提前 2-3 个月捕捉全部合约到期悬崖
     c1 = cdf[
         cdf["starts_active"]
-        & cdf["ends_sleep"]
-        & cdf["has_s2"]
-        & (cdf["max_m2_risk_on_drop"] >= 0.55)
-        & (cdf["max_notional_yi"] >= 0.5)
-    ].sort_values(["risk_advantage", "max_notional_yi"], ascending=False)
+        & (cdf["max_m2_s1_cliff"] >= 0.70)
+        & (cdf["n_pre_cliff_months"] >= 2)
+        & (cdf["max_notional_yi"] >= 2.0)
+    ].sort_values(["max_notional_yi", "risk_advantage"], ascending=False)
     if len(c1):
-        eid = str(c1.iloc[0][id_col])
+        r1 = c1.iloc[0]
+        eid = str(r1[id_col])
         used.add(eid)
-        cases.append({"alias": "预警案例 A", "archetype": "活跃→观望→空仓退坡（M2 提前 2-3 月拉响预警）", "entity_id": eid})
+        cases.append(
+            {
+                "alias": "预警案例 A",
+                "archetype": "活跃核心户到期悬崖退坡（在盘期提前 3 月预警）",
+                "entity_id": eid,
+                "warn_ym": str(r1["first_warn_ym"]),
+                "warn_not_yi": round(float(r1["first_warn_not_yi"]), 2),
+                "warn_risk_pct": round(float(r1["first_warn_risk"]) * 100.0, 1),
+            }
+        )
 
-    # 案例 2：另一类退坡客户（如不同客户类型或直接到期悬崖退坡）
+    # 案例 B：存续观望户长单期间 M2 冷静不乱报，合约跨入 3 月到期悬崖瞬间飙升预警（优先不同客户类型）
     c1_type = str(c1.iloc[0]["client_type"]) if len(c1) else ""
     c2 = cdf[
         (~cdf[id_col].isin(used))
-        & cdf["starts_active"]
         & cdf["ends_sleep"]
-        & (cdf["max_m2_risk_on_drop"] >= 0.50)
-    ].sort_values(
-        [cdf["client_type"].ne(c1_type).name if False else "risk_advantage", "max_notional_yi"],
-        ascending=False,
-    )
-    # 优先选不同客户类型
+        & (cdf["max_m2_s2_cliff"] >= 0.70)
+        & (cdf["n_pre_cliff_months"] >= 3)
+        & (cdf["max_notional_yi"] >= 2.0)
+    ].sort_values(["risk_advantage", "max_notional_yi"], ascending=False)
     c2_diff = c2[c2["client_type"] != c1_type]
     pick2 = c2_diff if len(c2_diff) else c2
     if len(pick2):
-        eid = str(pick2.iloc[0][id_col])
+        r2 = pick2.iloc[0]
+        eid = str(r2[id_col])
         used.add(eid)
-        cases.append({"alias": "预警案例 B", "archetype": "合约集中到期悬崖退坡（M2 捕捉仓位到期风险）", "entity_id": eid})
+        cases.append(
+            {
+                "alias": "预警案例 B",
+                "archetype": "观望户长单静默后到期悬崖（前期抑假警、临期秒飙升）",
+                "entity_id": eid,
+                "warn_ym": str(r2["first_warn_ym"]),
+                "warn_not_yi": round(float(r2["first_warn_not_yi"]), 2),
+                "warn_risk_pct": round(float(r2["first_warn_risk"]) * 100.0, 1),
+            }
+        )
 
-    # 案例 3：持续稳健活跃对照（验证 M2 风险概率保持低位、不乱报假警）
+    # 案例 C：持续稳健活跃对照（验证 M2 风险概率保持低位、零误报）
     c3 = cdf[
         (~cdf[id_col].isin(used))
         & cdf["always_active"]
@@ -472,7 +559,16 @@ def select_early_warning_cases(
     if len(c3):
         eid = str(c3.iloc[0][id_col])
         used.add(eid)
-        cases.append({"alias": "预警案例 C", "archetype": "持续稳健活跃对照（M2 全程维持低风险，零误报）", "entity_id": eid})
+        cases.append(
+            {
+                "alias": "预警案例 C",
+                "archetype": "持续稳健活跃对照（M2 全程维持低风险，零误报）",
+                "entity_id": eid,
+                "warn_ym": "",
+                "warn_not_yi": 0.0,
+                "warn_risk_pct": 0.0,
+            }
+        )
 
     return cases
 
@@ -555,6 +651,23 @@ def plot_anonymized_early_warning_cases(
         ax2.set_ylim(0, max(float(notional_yi.max()) * 1.25, 0.5))
         ax2.grid(False)
 
+        # 标出首个真在盘预警拉响时点（验证触发时仓位仍未归零）
+        warn_ym = str(case.get("warn_ym", ""))
+        if warn_ym:
+            w_dt = pd.to_datetime(warn_ym + "-01")
+            w_risk = float(case.get("warn_risk_pct", 0.0))
+            w_not = float(case.get("warn_not_yi", 0.0))
+            ax.annotate(
+                f"提前3月预警 ({warn_ym})\n仍握 {w_not:.2f}亿，M2报 {w_risk:.0f}%",
+                xy=(w_dt, w_risk),
+                xytext=(w_dt - pd.Timedelta(days=155), min(w_risk + 6.0, 86.0)),
+                fontsize=8.0,
+                fontweight="semibold",
+                color="#B91C1C",
+                bbox={"boxstyle": "round,pad=0.25", "facecolor": "#FEF2F2", "alpha": 0.94, "edgecolor": "#F87171"},
+                arrowprops={"arrowstyle": "->", "color": "#DC2626", "lw": 1.2},
+            )
+
         # 标出首次实际进入短期休眠的时点
         sleep_rows = sub[sub["state"].isin(["S3_短期休眠", "S4_深度沉睡"])]
         if len(sleep_rows) > 0:
@@ -604,7 +717,15 @@ def plot_anonymized_early_warning_cases(
         fontweight="semibold",
         y=1.03,
     )
-    fig.tight_layout(rect=[0, 0, 1, 0.94])
+    fig.text(
+        0.5,
+        -0.02,
+        "注：预警红线仅在盘中状态（S1/S2）绘制；因 3 月前瞻需核验 t+3 月实际状态（数据截断至 2026-09），样本外红线最晚至 2026-06（预测 2026-09）。红色点虚线为 30% 预警参考线。",
+        ha="center",
+        fontsize=8.4,
+        color="#475569",
+    )
+    fig.tight_layout(rect=[0, 0.02, 1, 0.94])
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, bbox_inches="tight")
     plt.close(fig)

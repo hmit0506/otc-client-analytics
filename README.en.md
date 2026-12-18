@@ -55,11 +55,11 @@ OTC_Client_Analytics/
 ├── notebooks/                     # Exploratory scratch notebooks (reusable logic lives in src/)
 ├── tests/                         # Reconciliation, causality/anti-leakage, and pipeline regression tests
 ├── docs/
-│   ├── data_audit_log_v2.md       # Data quality audit & anomaly remediation report (DQ-01 to DQ-09)
-│   ├── methodology_baseline_v2.md # Baseline methodology, statistical formulas, and empirical results
-│   └── methodology_advanced_v2.md # Advanced zero-leakage modeling, evaluation, and case studies
+│   ├── data_audit_log.md          # Data quality audit & anomaly remediation report (DQ-01 to DQ-09)
+│   ├── methodology_baseline.md    # Baseline methodology, statistical formulas, and empirical results
+│   └── methodology_advanced.md    # Advanced zero-leakage modeling, evaluation, and case studies
 └── reports/                       # Final research report and exported artifacts
-    ├── figures/                   # Exported figures (baseline fig01-fig05, advanced fig06-fig09)
+    ├── figures/                   # Exported figures (baseline fig00-fig05, advanced fig06-fig09)
     └── tables/                    # Exported summary, forward incremental comparison, and diagnostic tables
 ```
 
