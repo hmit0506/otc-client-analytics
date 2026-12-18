@@ -143,7 +143,7 @@ $$
 | **M0** | 静态一阶马尔可夫基准 | 仅当前状态 `S_t`（0 特征） | 在训练折上对 `(S_t, S_{t+h})` 做 `5 × 5` 列联频数表，加平滑 `α = 0.001` 后按行归一化（公式见下） | 平滑 `α = 0.001` 防 0 概率导致 `ln 0`；对同一当前状态输出完全相同的静态概率 |
 | **M1** | 半马尔可夫 / 规则时钟基准 | 7 维 `state_clock` | **按当前起点状态拆成 5 个独立子模型**（每个起点状态 `i ∈ {S0, ..., S4}` 各自拟合一个 L2 多项逻辑回归：`LogisticRegression(solver="lbfgs", max_iter=600)`） | 每个起点自动剔除方差为 0 的常量列并做 `StandardScaler`；内层最后 6 个月按 Log-Loss 在 `c_grid = [0.05, 0.2, 1.0, 5.0]` 中自选最优 `C`；样本 `< 20` 或特征为空时精确退化为 M0 |
 | **M2** | 行为 + 到期结构 Logit（**主推**） | 全部 5 块 34 维 | 与 M1 **完全相同的按起点分层 L2 多项逻辑回归架构**（Softmax 概率表达式见下） | 搜索网格扩大为 `c_grid = [0.02, 0.1, 0.5, 2.0, 10.0]` 以压制冗余特征噪声；分层使不同起点各自学习专属斜率（避免全局线性模型把不同起点的斜率互相抵消），且可直接导出透明的标准化系数 |
-| **M3** | 强正则化校准树模型 GBDT（**上界对照**） | 39 维（5 维起点 One-Hot + 34 维特征） | 全局直方图梯度提升树 `HistGradientBoostingClassifier`，由决策树自动学习“起点状态 × 特征”的非线性阈值切分与高阶交互 | 强正则防小样本过拟合：`max_depth=3`、`learning_rate=0.05`、`max_iter=150`、`min_samples_leaf=30`、`l2_regularization=5.0`、`early_stopping=False`；再经**内层温度校准（Temperature Scaling）**抑制过自信 |
+| **M3** | 强正则化校准树模型 GBDT（**上界对照**） | 39 维（5 维起点 One-Hot + 34 维特征） | 全局直方图梯度提升树 `HistGradientBoostingClassifier`，由决策树自动学习“起点状态 × 特征”的非线性阈值切分与高阶交互 | 强正则防小样本过拟合：`max_depth=3`、`learning_rate=0.05`、`max_iter=150`、`min_samples_leaf=30`、`l2_regularization=5.0`、`early_stopping=False`；再经 **内层温度校准（Temperature Scaling）** 抑制过自信 |
 
 **M0 静态马尔可夫转移概率**：
 
