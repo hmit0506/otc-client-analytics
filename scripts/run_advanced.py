@@ -20,8 +20,9 @@ from otc_client_analytics.config import (
     CONFIGS_DIR,
     INTERIM_DATA_DIR,
     PROCESSED_DATA_DIR,
-    PROJECT_ROOT,
+    expand_feature_blocks,
     load_yaml_config,
+    resolve_project_dir,
 )
 from otc_client_analytics.data.cleaning import clean_raw_dataset
 from otc_client_analytics.data.panel import build_monthly_behavior_panel
@@ -49,21 +50,8 @@ from otc_client_analytics.visualization.advanced_plots import (
 )
 
 DEFAULT_ADVANCED_CONFIG: Path = CONFIGS_DIR / "advanced.yaml"
-
-
-def _resolve_dir(path_str: str) -> Path:
-    p = Path(path_str)
-    return p if p.is_absolute() else (PROJECT_ROOT / p)
-
-
-def _expand_feature_blocks(
-    feature_blocks: dict[str, list[str]],
-    block_names: list[str],
-) -> list[str]:
-    cols: list[str] = []
-    for b in block_names:
-        cols.extend(feature_blocks[b])
-    return cols
+_resolve_dir = resolve_project_dir
+_expand_feature_blocks = expand_feature_blocks
 
 
 def _prepare_feature_panel(
@@ -113,92 +101,18 @@ def _prepare_feature_panel(
 
 
 def run_advanced_prep(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> dict[str, Any]:
-    """阶段 A：构建零泄露特征宽表并跑通 M0（静态马尔可夫）扩展窗口滚动样本外基准。"""
+    """阶段 A：构建 34 维零泄露内生特征宽表并输出特征健康体检表。"""
     adv_cfg = load_yaml_config(config_path)
     base_cfg = load_yaml_config(adv_cfg["baseline_config"])
-    out_cfg = adv_cfg["outputs"]
-    val_cfg = adv_cfg["validation"]
-    tgt_cfg = adv_cfg["targets"]
+    feature_panel, feature_health, _, _ = _prepare_feature_panel(adv_cfg, base_cfg)
 
-    processed_dir = _resolve_dir(out_cfg["processed_dir"])
-    tables_dir = _resolve_dir(out_cfg["tables_dir"])
-    feature_panel, feature_health, state_order, id_col = _prepare_feature_panel(adv_cfg, base_cfg)
-
-    horizons = tuple(int(h) for h in tgt_cfg["horizons_months"])
-    alpha = float(adv_cfg["models"]["m0_markov"]["smoothing_alpha"])
-    folds_cfg = val_cfg["folds"]
-    n_boot = int(val_cfg["bootstrap_resamples"])
-    seed = int(val_cfg["bootstrap_seed"])
-    ci_level = float(val_cfg["ci_level"])
-
-    overall_rows: list[dict[str, Any]] = []
-    fold_frames: list[pd.DataFrame] = []
-    origin_frames: list[pd.DataFrame] = []
-    alert_rows: list[dict[str, Any]] = []
-
-    for h in horizons:
-        def _m0_fit_predict(
-            train_df: pd.DataFrame,
-            test_df: pd.DataFrame,
-            target_col: str,
-        ) -> Any:
-            model = MarkovTransitionBaseline(state_order=state_order, smoothing_alpha=alpha)
-            model.fit(train_df, target_col=target_col)
-            return model.predict_proba(test_df)
-
-        res = evaluate_walk_forward_model(
-            model_name="M0_markov_baseline",
-            feature_panel=feature_panel,
-            folds_cfg=folds_cfg,
-            state_order=state_order,
-            horizon=h,
-            fit_predict_fn=_m0_fit_predict,
-            n_bootstrap=n_boot,
-            bootstrap_seed=seed,
-            ci_level=ci_level,
-            id_col=id_col,
-        )
-        overall_rows.append(res["overall"])
-        fold_frames.append(res["by_fold"])
-        origin_frames.append(res["by_origin_state"])
-        res["oof_predictions"].to_csv(processed_dir / f"oof_m0_markov_{h}m.csv", index=False)
-
-        if h == int(tgt_cfg["business_horizon"]):
-            for alert_name, key in (
-                ("downgrade_to_empty_3m", "downgrade_alert"),
-                ("reactivate_to_active_3m", "reactivation_alert"),
-            ):
-                acfg = tgt_cfg[key]
-                m = compute_binary_alert_metrics(
-                    oof_df=res["oof_predictions"],
-                    origin_states=acfg["origin_states"],
-                    positive_dest_states=acfg["positive_dest_states"],
-                    target_col=f"target_state_{h}m",
-                    id_col=id_col,
-                )
-                alert_rows.append({"model": "M0_markov_baseline", "task": alert_name, **m})
-
-    pd.DataFrame(overall_rows).to_csv(tables_dir / "advanced_m0_benchmark_overall.csv", index=False)
-    pd.concat(fold_frames, ignore_index=True).to_csv(
-        tables_dir / "advanced_m0_benchmark_by_fold.csv", index=False
-    )
-    pd.concat(origin_frames, ignore_index=True).to_csv(
-        tables_dir / "advanced_m0_benchmark_by_origin.csv", index=False
-    )
-    pd.DataFrame(alert_rows).to_csv(tables_dir / "advanced_m0_benchmark_alerts.csv", index=False)
-
-    summary = {
+    return {
         "config_name": adv_cfg["name"],
         "feature_panel_shape": [len(feature_panel), feature_panel.shape[1]],
         "total_features": len(feature_health),
         "any_feature_nulls": int(feature_health["null_count"].sum()),
         "any_feature_infs": int(feature_health["inf_count"].sum()),
-        "m0_overall": overall_rows,
-        "m0_alerts_3m": alert_rows,
     }
-    with open(processed_dir / "advanced_prep_summary.json", "w", encoding="utf-8") as f:
-        json.dump(summary, f, ensure_ascii=False, indent=2)
-    return summary
 
 
 def run_advanced_compare(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> dict[str, Any]:

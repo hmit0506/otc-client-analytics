@@ -45,3 +45,20 @@ def load_yaml_config(config_path: Path | str = DEFAULT_BASELINE_CONFIG) -> dict[
     if not isinstance(cfg, dict):
         raise TypeError(f"配置文件格式非法: {path}")
     return cfg
+
+
+def resolve_project_dir(path_str: str | Path) -> Path:
+    """将配置中的相对路径解析为项目根目录下的绝对路径。"""
+    p = Path(path_str)
+    return p if p.is_absolute() else (PROJECT_ROOT / p)
+
+
+def expand_feature_blocks(
+    blocks_map: dict[str, list[str]],
+    block_names: list[str],
+) -> list[str]:
+    """按配置顺序展开指定特征组对应的列名列表。"""
+    cols: list[str] = []
+    for name in block_names:
+        cols.extend(blocks_map[name])
+    return cols

@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import matplotlib
 import matplotlib.dates as mdates
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
@@ -14,9 +13,9 @@ import pandas as pd
 from sklearn.metrics import average_precision_score, precision_recall_curve
 
 from otc_client_analytics.states.definitions import STATE_LABELS_SHORT
-from otc_client_analytics.visualization.baseline_plots import STATE_COLORS
+from otc_client_analytics.visualization.style import STATE_COLORS, configure_plot_style
 
-matplotlib.use("Agg")
+_configure_style = configure_plot_style
 
 MODEL_LABELS: dict[str, str] = {
     "M0_markov_baseline": "M0 静态马尔可夫",
@@ -38,22 +37,6 @@ BLOCK_LABELS: dict[str, str] = {
     "M1 + trading_momentum": "M1 + 开仓动能与峰值比\n(trading_momentum)",
     "M1 + product_and_history": "M1 + 产品结构与历史\n(product_and_history)",
 }
-
-
-def _configure_style() -> None:
-    plt.rcParams.update(
-        {
-            "font.sans-serif": ["PingFang SC", "Heiti SC", "Hiragino Sans GB", "STHeiti", "DejaVu Sans"],
-            "axes.unicode_minus": False,
-            "figure.dpi": 180,
-            "savefig.dpi": 180,
-            "axes.spines.top": False,
-            "axes.spines.right": False,
-            "axes.grid": True,
-            "grid.alpha": 0.25,
-            "grid.linestyle": "--",
-        }
-    )
 
 
 def plot_model_comparison_and_incremental_blocks(

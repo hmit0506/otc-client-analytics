@@ -20,8 +20,9 @@ from otc_client_analytics.config import (
     CONFIGS_DIR,
     INTERIM_DATA_DIR,
     PROCESSED_DATA_DIR,
-    PROJECT_ROOT,
+    expand_feature_blocks,
     load_yaml_config,
+    resolve_project_dir,
 )
 from otc_client_analytics.data.cleaning import clean_raw_dataset
 from otc_client_analytics.data.loader import load_raw_csv
@@ -55,18 +56,8 @@ from otc_client_analytics.visualization.deepening_plots import (
 )
 
 DEFAULT_DEEPENING_CONFIG: Path = CONFIGS_DIR / "deepening.yaml"
-
-
-def _resolve_dir(path_str: str) -> Path:
-    p = Path(path_str)
-    return p if p.is_absolute() else (PROJECT_ROOT / p)
-
-
-def _expand_blocks(blocks_map: dict[str, list[str]], block_names: list[str]) -> list[str]:
-    cols: list[str] = []
-    for name in block_names:
-        cols.extend(blocks_map[name])
-    return cols
+_resolve_dir = resolve_project_dir
+_expand_blocks = expand_feature_blocks
 
 
 def _prepare_deepening_panel(

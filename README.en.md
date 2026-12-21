@@ -54,8 +54,7 @@ OTC_Client_Analytics/
 │   ├── run_baseline.py            # End-to-end reproducible baseline CLI
 │   ├── run_advanced.py            # Advanced features, M0-M3 comparison, incremental blocks & plotting CLI
 │   └── run_deepening.py           # Deepening exogenous features, M4/M5, dual block tests, rollover & plotting CLI
-├── notebooks/                     # Exploratory scratch notebooks (reusable logic lives in src/)
-├── tests/                         # Reconciliation, 6-table causality/anti-leakage, and regression tests
+├── tests/                         # Reconciliation, 6-table causality, doc rendering, and regression tests
 ├── docs/
 │   ├── data_audit_log.md          # Data quality audit & anomaly remediation report (DQ-01 to DQ-09)
 │   ├── methodology_baseline.md    # Baseline methodology, statistical formulas, and empirical results

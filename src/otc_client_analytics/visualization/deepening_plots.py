@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import matplotlib
 import matplotlib.dates as mdates
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
@@ -15,9 +14,9 @@ from sklearn.metrics import average_precision_score, precision_recall_curve
 
 from otc_client_analytics.models.rollover import cluster_bootstrap_rate
 from otc_client_analytics.states.definitions import STATE_LABELS_SHORT
-from otc_client_analytics.visualization.baseline_plots import STATE_COLORS
+from otc_client_analytics.visualization.style import STATE_COLORS, configure_plot_style
 
-matplotlib.use("Agg")
+_configure_style = configure_plot_style
 
 DEEPENING_MODEL_LABELS: dict[str, str] = {
     "M2_endogenous_logit": "M2 纯内生 Logit\n(34 维)",
@@ -42,22 +41,6 @@ BLOCK_CN: dict[str, str] = {
     "product_and_history": "产品结构与历史 (内生静态)",
     "client_profile": "客户静态画像 (外生静态)",
 }
-
-
-def _configure_style() -> None:
-    plt.rcParams.update(
-        {
-            "font.sans-serif": ["PingFang SC", "Heiti SC", "Hiragino Sans GB", "STHeiti", "DejaVu Sans"],
-            "axes.unicode_minus": False,
-            "figure.dpi": 180,
-            "savefig.dpi": 180,
-            "axes.spines.top": False,
-            "axes.spines.right": False,
-            "axes.grid": True,
-            "grid.alpha": 0.24,
-            "grid.linestyle": "--",
-        }
-    )
 
 
 def plot_deepening_model_and_blocks(

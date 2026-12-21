@@ -16,6 +16,7 @@ from otc_client_analytics.config import (
     PROCESSED_DATA_DIR,
     PROJECT_ROOT,
     load_yaml_config,
+    resolve_project_dir,
 )
 from otc_client_analytics.data.cleaning import clean_raw_dataset
 from otc_client_analytics.data.panel import build_monthly_behavior_panel
@@ -45,10 +46,7 @@ from otc_client_analytics.visualization.baseline_plots import (
     select_representative_cases,
 )
 
-
-def _resolve_dir(path_str: str) -> Path:
-    p = Path(path_str)
-    return p if p.is_absolute() else (PROJECT_ROOT / p)
+_resolve_dir = resolve_project_dir
 
 
 def _apply_cli_overrides(

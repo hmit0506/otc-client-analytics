@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import matplotlib
 import matplotlib.dates as mdates
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
@@ -13,38 +12,9 @@ import numpy as np
 import pandas as pd
 
 from otc_client_analytics.states.definitions import STATE_LABELS_SHORT
+from otc_client_analytics.visualization.style import STATE_COLORS, configure_plot_style
 
-matplotlib.use("Agg")
-
-# 统一机构研报配色（5 状态及 6 状态兼容）
-STATE_COLORS: dict[str, str] = {
-    "S0_未激活": "#CBD5E1",
-    "S1_活跃交易": "#1D4ED8",
-    "S1_高频活跃": "#1E3A8A",
-    "S2_常规活跃": "#3B82F6",
-    "S2_存续观望": "#F59E0B",
-    "S3_存续观望": "#F59E0B",
-    "S3_短期休眠": "#EA580C",
-    "S4_短期休眠": "#EA580C",
-    "S4_深度沉睡": "#64748B",
-    "S5_深度沉睡": "#64748B",
-}
-
-
-def _configure_style() -> None:
-    plt.rcParams.update(
-        {
-            "font.sans-serif": ["PingFang SC", "Heiti SC", "Hiragino Sans GB", "STHeiti", "DejaVu Sans"],
-            "axes.unicode_minus": False,
-            "figure.dpi": 180,
-            "savefig.dpi": 180,
-            "axes.spines.top": False,
-            "axes.spines.right": False,
-            "axes.grid": True,
-            "grid.alpha": 0.25,
-            "grid.linestyle": "--",
-        }
-    )
+_configure_style = configure_plot_style
 
 
 def plot_state_definition_rationale(

@@ -54,8 +54,7 @@ OTC_Client_Analytics/
 │   ├── run_baseline.py            # 基础版端到端复现入口
 │   ├── run_advanced.py            # 进阶版特征、四级嵌套对比、前向增量对照与出图入口
 │   └── run_deepening.py           # 深化版外生特征、M4/M5 对比、增量/消融实验、续作归因与出图入口
-├── notebooks/                     # 临时探索性分析草稿（核心逻辑沉淀于 src/）
-├── tests/                         # 余额核对、6 表未来截断防泄露与流水线回归测试
+├── tests/                         # 余额核对、6 表未来截断防泄露、文档渲染与流水线回归测试
 ├── docs/
 │   ├── data_audit_log.md          # 数据质量审计与异常治理报告（DQ-01 ～ DQ-09）
 │   ├── methodology_baseline.md    # 基础版口径说明、统计方法与实证结果
