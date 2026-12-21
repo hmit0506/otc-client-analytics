@@ -1,4 +1,4 @@
-"""第 3 周深化版：零泄露外生协变量特征工程模块（客户画像、点时评级与季末 AUM、市场行情与客户标的敞口）。"""
+"""第 3 周深化版：零泄露外生协变量特征工程模块（客户画像、历史时点评级与季末 AUM、市场行情与客户标的敞口）。"""
 
 from __future__ import annotations
 
@@ -27,13 +27,13 @@ def _compute_client_profile_features(
     panel_keys: pd.DataFrame,
     id_col: str,
 ) -> pd.DataFrame:
-    """块 6：客户静态画像与点时管理人开户结构（8 维；严格隔离所有 *_snapshot_20260930 字段）。"""
+    """块 6：客户静态画像与时点管理人开户结构（8 维；严格隔离所有 *_snapshot_20260930 字段）。"""
     acc = cleaned.accounts_clean.copy()
     forbidden = [c for c in acc.columns if "snapshot" in c or "business_permission" in c]
     acc = acc.drop(columns=forbidden, errors="ignore")
     acc["entity_open_date"] = pd.to_datetime(acc["entity_open_date"])
 
-    # 点时管理人开户数：仅统计截至当月末 entity_open_date <= month_end 的同管理人实体数（零未来泄露）
+    # 时点管理人开户数：仅统计截至当月末 entity_open_date <= month_end 的同管理人实体数（零未来泄露）
     mgr_open_dates: dict[str, np.ndarray] = {}
     for mgr_id, grp in acc.groupby("manager_id"):
         mgr_open_dates[str(mgr_id)] = np.sort(grp["entity_open_date"].to_numpy(dtype="datetime64[ns]"))
@@ -111,7 +111,7 @@ def _compute_rating_and_aum_features(
     panel_keys: pd.DataFrame,
     id_col: str,
 ) -> pd.DataFrame:
-    """块 7：点时历史评级变动与季末 AUM 信号（10 维；严格区分 NaN 缺失与 0.0 规模归零）。"""
+    """块 7：历史时点评级变动与季末 AUM 信号（10 维；严格区分 NaN 缺失与 0.0 规模归零）。"""
     rh = cleaned.rating_history_clean.copy()
     rh[id_col] = rh[id_col].astype("string")
     rh["effective_date"] = pd.to_datetime(rh["effective_date"])
@@ -161,7 +161,7 @@ def _compute_rating_and_aum_features(
         mes = pk.loc[idxs, "month_end"].to_numpy()
         yms_p = pk.loc[idxs, "ym_p"].to_numpy()
 
-        # 1) 历史评级点时回放与滚动 6M/12M 变更统计
+        # 1) 历史评级时点回溯与滚动 6M/12M 变更统计
         r_sub = rh_groups.get(ent_str)
         if r_sub is not None and len(r_sub) > 0:
             r_dates = r_sub["effective_date"].to_numpy(dtype="datetime64[ns]")
@@ -192,7 +192,7 @@ def _compute_rating_and_aum_features(
                 if in_12m.any():
                     rating_downgrade_count_12m[pos] = float(np.sum(r_delta[in_12m] < 0))
 
-        # 2) 季末 AUM 点时映射（严守 NaN vs 0.0 区分，不向前偷看）
+        # 2) 季末 AUM 时点映射（严守 NaN vs 0.0 区分，不引入未来信息）
         q_sub = qp_groups.get(ent_str)
         if q_sub is not None and len(q_sub) > 0:
             q_dates = q_sub["as_of_date"].to_numpy(dtype="datetime64[ns]")

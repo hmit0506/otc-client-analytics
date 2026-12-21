@@ -136,7 +136,7 @@ def build_rollover_event_panel(
     deep_cfg: dict[str, Any],
     baseline_cfg: dict[str, Any],
 ) -> pd.DataFrame:
-    """构建合约了结（MATURITY/KNOCK_OUT）事件级续作分析宽表（严格因果、含右删失标记与点时外生背景）。"""
+    """构建合约了结（MATURITY/KNOCK_OUT）事件级续作分析宽表（严格因果、含右删失标记与时点外生背景）。"""
     data_cfg = baseline_cfg["data"]
     roll_cfg = deep_cfg["rollover"]
 
@@ -228,7 +228,7 @@ def build_rollover_event_panel(
     ex["is_book_emptying_exit"] = ex["remaining_preexisting_live_after_exit"] == 0
     ex["book_emptying_label"] = np.where(ex["is_book_emptying_exit"], "清仓式了结(剩余0笔)", "非清仓了结(仍有存续)")
 
-    # 3) 点时外生背景（严格 <= exit_date，零未来泄露）
+    # 3) 时点外生背景（严格 <= exit_date，零未来泄露）
     # 3a) 季末 AUM 状态
     qp = cleaned.quarterly_profile_clean.copy()
     qp[id_col] = qp[id_col].astype(str)

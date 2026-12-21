@@ -2,12 +2,12 @@
 version: "1.0"
 name: "deepening_exogenous_covariates_v1"
 
-# 严格继承第 1 周基础版状态口径与第 2 周进阶版 5 折滚动考卷（保证跨阶段苹果对苹果可比）
+# 严格继承第 1 周基础版状态口径与第 2 周进阶版 5 折滚动验证集（保证跨阶段同口径可比）
 baseline_config: "configs/baseline.yaml"
 advanced_config: "configs/advanced.yaml"
 
 exogenous_feature_blocks:
-  # 块 6：客户静态画像与点时管理人结构（8 维；严禁使用 *_snapshot_20260930 字段）
+  # 块 6：客户静态画像与时点管理人结构（8 维；严禁使用 *_snapshot_20260930 字段）
   client_profile:
     - "is_private_fund"
     - "is_qfii_offshore"
@@ -18,7 +18,7 @@ exogenous_feature_blocks:
     - "is_tier1_financial_hub"
     - "manager_open_accounts_t"
 
-  # 块 7：点时历史评级变动原因与季末 AUM 信号（10 维；严格区分 NaN 缺失与 0.0 规模归零）
+  # 块 7：历史时点评级变动原因与季末 AUM 信号（10 维；严格区分 NaN 缺失与 0.0 规模归零）
   rating_and_aum:
     - "rating_score_t"
     - "rating_change_6m"

@@ -171,7 +171,7 @@ def plot_origin_state_gain_breakdown(
     state_order: list[str],
     output_path: Path,
 ) -> None:
-    """图 7：按起点状态拆解的 3 个月期 Log-Loss 对比（凸显 S2 暴降、S1 改善与 S4 无内部增益）。"""
+    """图 7：按起点状态拆解的 3 个月期 Log-Loss 对比（凸显 S2 大幅改善、S1 提升与 S4 无内部增益）。"""
     _configure_style()
     sub = by_origin_df[by_origin_df["horizon_m"] == 3].copy()
     models = [
@@ -255,7 +255,7 @@ def plot_origin_state_gain_breakdown(
     fig.text(
         0.5,
         -0.03,
-        "注：S0 零持仓零交易，M1 时长已覆盖全部信号；S3 空仓存在“连击≥4月必转S4”硬阶跃门槛，树模型 M3 单次切分即可命中（-0.057）；主力客群 S1 上线性 M2（0.442）略胜 M3（0.447）。",
+        "注：S0 零持仓零交易，M1 时长已覆盖全部信号；S3 空仓存在“连续空仓≥4月必转S4”的固定时间界限，树模型 M3 单次切分即可命中（-0.057）；主力客群 S1 上线性 M2（0.442）略胜 M3（0.447）。",
         ha="center",
         fontsize=8.4,
         color="#475569",
@@ -351,7 +351,7 @@ def plot_downgrade_alert_diagnostics(
     if base_rate is not None:
         ax_pr.axhline(base_rate, color="#CBD5E1", linestyle=":", linewidth=1.3, label=f"随机基准 ({base_rate:.3f})")
     ax_pr.annotate(
-        "M1 前16%高分:\n仅靠时钟捞出54户\n已空仓边缘样本",
+        "M1 前16%高分:\n仅靠时钟识别54户\n已空仓边缘样本",
         xy=(0.15, 0.72),
         xytext=(0.24, 0.87),
         fontsize=7.6,
@@ -405,7 +405,7 @@ def plot_downgrade_alert_diagnostics(
     fig.text(
         0.5,
         -0.04,
-        "注：A 图清晰揭示 M1 仅靠时钟只能捞出前 16% 已空仓边缘户，随后在 S2 观望户中失去区分度；M2/M3 凭合约到期排期在 Recall 20%~70% 区间稳住 55%~80% 精确率。\nC 图中 M0 呈多散点系 5 个滚动折各自拟合的 S1/S2 基准率微移所致；M1 预测上限仅 36% 且高分箱高估，M2/M3 延伸至 63% 仍紧贴 45° 校准线。",
+        "注：A 图表明 M1 仅靠时钟只能识别前 16% 已空仓的边缘客户，随后在 S2 观望户中失去区分度；M2/M3 凭借合约到期排期在 Recall 20%~70% 区间保持 55%~80% 精确率。\nC 图中 M0 呈多散点，是因为 5 个滚动折各自拟合的 S1/S2 基准率随年份略有变化；M1 预测上限仅 36% 且高分箱高估，M2/M3 延伸至 63% 仍紧贴 45° 校准线。",
         ha="center",
         fontsize=8.2,
         color="#475569",
@@ -523,7 +523,7 @@ def select_early_warning_cases(
             }
         )
 
-    # 案例 B：存续观望户长单期间 M2 冷静不乱报，合约跨入 3 月到期悬崖瞬间飙升预警（优先不同客户类型）
+    # 案例 B：存续观望户长单期间 M2 稳定抑制误报，合约跨入 3 月到期悬崖后快速抬升预警（优先不同客户类型）
     c1_type = str(c1.iloc[0]["client_type"]) if len(c1) else ""
     c2 = cdf[
         (~cdf[id_col].isin(used))
@@ -541,7 +541,7 @@ def select_early_warning_cases(
         cases.append(
             {
                 "alias": "预警案例 B",
-                "archetype": "观望户长单静默后到期悬崖（前期抑假警、临期秒飙升）",
+                "archetype": "观望户长单静默后到期悬崖（前期抑制误报、临期快速抬升）",
                 "entity_id": eid,
                 "warn_ym": str(r2["first_warn_ym"]),
                 "warn_not_yi": round(float(r2["first_warn_not_yi"]), 2),

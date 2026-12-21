@@ -196,7 +196,7 @@ def run_advanced_prep(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> dict
 
 
 def run_advanced_compare(config_path: Path | str = DEFAULT_ADVANCED_CONFIG) -> dict[str, Any]:
-    """阶段 B：在锁定考卷上完成 M0/M1/M2/M3 四级嵌套对比、配对 Bootstrap 检验与特征块前向增量对照。"""
+    """阶段 B：在锁定验证集上完成 M0/M1/M2/M3 四级嵌套对比、配对 Bootstrap 检验与特征块前向增量对照。"""
     adv_cfg = load_yaml_config(config_path)
     base_cfg = load_yaml_config(adv_cfg["baseline_config"])
     out_cfg = adv_cfg["outputs"]

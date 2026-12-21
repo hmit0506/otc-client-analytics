@@ -195,7 +195,7 @@ def test_deepening_m4_m5_reproducibility_and_compare_invariants(tmp_path) -> Non
     np.testing.assert_allclose(p5_a, p5_b, atol=1e-12)
     np.testing.assert_allclose(p5_a.sum(axis=1), 1.0, atol=1e-9)
 
-    # 校验深化版阶段 B 产物与第 2 周 M2 基准严格对齐（苹果对苹果）
+    # 校验深化版阶段 B 产物与第 2 周 M2 基准同口径严格一致
     tables_dir = REPORTS_DIR / "tables"
     deep_ov = pd.read_csv(tables_dir / "deepening_model_comparison_overall.csv")
     adv_ov = pd.read_csv(tables_dir / "advanced_model_comparison_overall.csv")

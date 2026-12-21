@@ -18,7 +18,7 @@
 | `lifecycle_events.csv` | 21,736 | 9 | `event_id` | `2022-01-02`～`2026-09-30` | **逐笔合约生命周期流水表**。按事件发生日期记录每张合约自期初以来的全部开仓、部分减仓、敲入、敲出、提前终止、到期、撤销与迁户转仓记录。核心字段：`event_id`、`trade_id`、`account_id`、`event_date`、`event_type`、`notional_change`（本次本金变动额）、`notional_after`（事件后该合约剩余本金）、`currency`、`source_system`。 |
 | `opening_positions_20220104.csv` | 886 | 4 | `trade_id` | `2022-01-04` 日初截面 | **观察窗口期初存续持仓表**。记录 `2022-01-04` 开盘前尚未结清的 886 笔老合约的期初剩余名义本金（`outstanding_notional_20220104`，原币种）。与 `lifecycle_events.csv` 拼接后可逐日还原任意时点的存续余额。 |
 | `account_profile_quarterly.csv` | 4,021 | 4 | `account_id + as_of_date` | `2023-06-30`～`2026-09-30` | **季末账户画像表**（共 14 个季末，晚于交易窗口起点 18 个月）。记录各季末账户资产规模（`aum_yi`，亿元，含 `NaN` 与 `0.0`）和季末客户评级（`client_rating`）。 |
-| `client_rating_changes.csv` | 762 | 5 | `account_id + effective_date + change_reason` | `2022-01-04`～`2026-09-29` | **客户评级变更流水表**。记录每次评级的生效日（`effective_date`）、原评级（`old_rating`）、新评级（`new_rating`）与变动原因（`change_reason`：“期初”“年度重检”“风险压降”“业务拓展”等），可用于无前视偏差地回放任意历史时点的真实评级。 |
+| `client_rating_changes.csv` | 762 | 5 | `account_id + effective_date + change_reason` | `2022-01-04`～`2026-09-29` | **客户评级变更流水表**。记录每次评级的生效日（`effective_date`）、原评级（`old_rating`）、新评级（`new_rating`）与变动原因（`change_reason`：“期初”“年度重检”“风险压降”“业务拓展”等），可用于准确还原任意历史时点的客户评级，避免引入未来信息。 |
 | `market_daily.csv` | 1,519 | 8 | `date` | `2020-07-01`～`2026-09-30` | **挂钩标的与汇率日度行情表**。覆盖 5 个挂钩标的（`IDX_A`、`IDX_B`、`IDX_C`、`IDX_H`、`CMD_AU`）及 2 组汇率（`USDCNY`、`HKDCNY`），与上交所全部 1,519 个交易日 100% 一一对应。 |
 | `trading_calendar.csv` | 2,375 | 2 | `date` | `2020-07-01`～`2026-12-31` | **自然日与交易日历表**。标记每个自然日是否为交易日（`is_trading_day`），用于非交易日汇率前向填充（`ffill`）与日期合法性核查。 |
 
@@ -67,7 +67,7 @@
 
 ---
 
-## 3. 逐项排雷：9 大数据异常与口径风险（DQ-01 ～ DQ-09）
+## 3. 逐项核查：9 大数据异常与口径风险（DQ-01 ～ DQ-09）
 
 通过“跨表金额比对 + 逐笔逐事件余额还原 + 日度开仓序列排查 + 辅助表交叉核验”，系统定位出 9 类数据问题与口径风险。每项均写明**发现方式、实证证据、不修后果与最终清洗方案**。
 
@@ -88,11 +88,11 @@
 - **实证证据**：
   1. 45 条孤立事件对应 **39 笔 `trade_id`**（涉及 24 个账户，100% 来自 `SYS_A`，事件日期分布于 `2025-03-28`～`2025-11-14`，含 `KNOCK_OUT` 15、`MATURITY` 14、`EARLY_TERMINATION` 10、`PARTIAL_UNWIND` 6），且全部 39 笔在末次事件后 `notional_after == 0.0`（均已完全结清）。
   2. 日度新单序列显示：**`SYS_A` 在 `2025-03-10`（周一）至 `2025-03-14`（周五）连续 5 个交易日新开仓笔数精确为 0**（而同期 `SYS_A` 存量到期/敲出事件以及 `SYS_B` 新开仓均完全正常）。
-  3. 反核 39 笔合约的到期日与敲出观察日：高度集中在 `2025-04-10/14`（1M）、`2025-06-11～16`（3M）、`2025-09-11～15`（6M）和 `2025-11-10～14`（8M），与 `2025-03-10`～`2025-03-14` 开仓窗口严丝合缝。
-- **清洗方案（兼顾业务真实性与零泄露）**：
+  3. 反核 39 笔合约的到期日与敲出观察日：高度集中在 `2025-04-10/14`（1M）、`2025-06-11～16`（3M）、`2025-09-11～15`（6M）和 `2025-11-10～14`（8M），与 `2025-03-10`～`2025-03-14` 开仓窗口高度吻合。
+- **清洗方案（兼顾业务真实性与防信息泄露）**：
   1. **初始本金反推与双重自检**：对每笔孤立合约，由首条事件反推 `init_notional = first.notional_after - first.notional_change`，并与该合约所有负向事件之和 `-sum(notional_change)` 核对（39 笔全部误差 `< 0.01` 元）。
   2. **月内代表日与终态推导**：在 `trades_clean.csv` 补建 39 行、在 `lifecycle_events_clean.csv` 补建 39 条合成 `NEW` 事件（`event_id = SYN_NEW_{trade_id}`），开仓日期赋为该周中点 `2025-03-12`（因主分析为月度截面，落入 `2025-03` 无跨月歧义）；`trade_status` 按末次已结清事件映射为 `KNOCKED_OUT`（15）、`MATURED`（14）、`TERMINATED`（10）；显式标记 `is_reconstructed_orphan = True` 与 `is_synthetic_event = True`。
-  3. **严格防泄露处理**：39 笔反推合约的 `product_type`、`tenor_months` 与 **`scheduled_maturity_date` 全部刻意留空（`NaN`/`NaT`）**，绝不拿其后续实际到期或敲出日期倒填为“期初约定到期日”。
+  3. **严格防泄露处理**：39 笔反推合约的 `product_type`、`tenor_months` 与 **`scheduled_maturity_date` 全部留空（`NaN`/`NaT`）**，不以其后续实际到期或敲出日期回填为“期初约定到期日”。
   4. **数据局限说明与敏感性开关**：该周内若存在少数长久期（如 24M）且截至 `2026-09-30` 尚未发生任何后续事件的 `SYS_A` 合约，客观上不可观测；同时在后续建模中提供 `include_reconstructed_orphans: false` 开关做全剔除敏感性检验（实证表明核心结论几乎无变化）。
 
 ### DQ-04［中危］观察窗口边界日重算冲突（`T1001854`）
@@ -124,21 +124,21 @@
 ### DQ-07［中低危］144 笔撤销单（`CANCEL` / `CANCELLED`）
 - **证据与处理**：`trades.csv` 有 144 笔 `CANCELLED` 交易（`SYS_A` 106、`SYS_B` 38），100% 对应 1 条 `NEW` 与 1 条 `CANCEL`（撤销延迟 0 天 77 笔、1 天 59 笔、2 天 1 笔、3 天 7 笔）。在清洗表中标记 `is_cancelled = True` / `is_cancelled_trade = True`，不计入有效新开仓和有效存续持仓。
 
-### DQ-08［中低危］辅助表外溢账户、同日双评级与季末 AUM 缺失
+### DQ-08［中低危］辅助表中的额外账户、同日双评级与季末 AUM 缺失
 - **证据**：
   1. `account_profile_quarterly.csv`（327 户）与 `client_rating_changes.csv`（328 户）均比 `accounts.csv`（270 户）多出完全相同的 **58 个账户**，经查这 58 户在交易、事件、期初持仓中全部为 **0 条记录**；
-  2. 270 个主账户的评级回放与季末表全部 4,021 行匹配率为 **100%（0 冲突）**；仅 `C56758`、`C71942` 两户在 `2022-01-04` 同日存在“期初→年度重检”两条评级记录；
+  2. 270 个主账户的历史评级还原结果与季末表全部 4,021 行匹配率为 **100%（0 冲突）**；仅 `C56758`、`C71942` 两户在 `2022-01-04` 同日存在“期初→年度重检”两条评级记录；
   3. 季末画像表起点为 `2023-06-30`，且 `aum_yi` 有 **165 行（4.10%）为 `NaN`**（涉及 135 户）。
-- **清洗方案**：两张辅助表仅保留 `accounts.csv` 覆盖的 270 户并映射到 265 个 `entity_id`（`quarterly_profile_clean.csv` 4,021 → 3,209 行；`rating_history_clean.csv` 762 → 696 行）；同日评级按 `reason_order`（“期初”=0，其余=1）排序取当日终值，并标记迁户后新户的重复“期初”行（`is_migration_reinit`）；季末 AUM 的 `NaN` **绝不强行填 0**（因为本数据中 `0.0` 代表实质清盘空规模）。
+- **清洗方案**：两张辅助表仅保留 `accounts.csv` 覆盖的 270 户并映射到 265 个 `entity_id`（`quarterly_profile_clean.csv` 4,021 → 3,209 行；`rating_history_clean.csv` 762 → 696 行）；同日评级按 `reason_order`（“期初”=0，其余=1）排序取当日终值，并标记迁户后新户的重复“期初”行（`is_migration_reinit`）；季末 AUM 的 `NaN` 不强行填 0（因为本数据中 `0.0` 代表账户管理规模归零）。
 
-### DQ-09［低危］非交易日事件合法性、多币种汇率对齐与同规格拆单排伪
+### DQ-09［低危］非交易日事件合法性、多币种汇率匹配与同规格拆单核实
 - **非交易日核查**：`trade_date`、`start_date`、`effective_date` 落在非交易日均为 **0 笔**；非交易日全部集中在 `scheduled_maturity_date`（2,792 笔）、`event_date`（566 笔，含 26 笔外币）、`booking_date`（343 笔）与季末 `as_of_date`（1,036 行），符合场外衍生品自然日到期与节假日惯例，合法保留。
 - **自然日汇率表构建**：基于 `trading_calendar.csv` 截至 `2026-09-30` 的 2,283 个自然日关联 `market_daily.csv`，对非交易日的 `USDCNY`、`HKDCNY` 按 **最近前一个交易日（`ffill`）** 填充，并补齐 `CNYCNY = 1.0`，产出 `fx_daily_calendar.csv`。
-- **同规格拆单排伪**：`C76990` 于 `2024-06-26` 与 `2024-08-13` 存在的两对（4 笔）同账户同日同规格 HKD 跨境收益互换，经逐笔核对各自拥有完全独立的 `PARTIAL_UNWIND` 与 `EARLY_TERMINATION` 路径，确认属正常拆单而非重复录单，予以保留。
+- **同规格拆单核实**：`C76990` 于 `2024-06-26` 与 `2024-08-13` 存在的两对（4 笔）同账户同日同规格 HKD 跨境收益互换，经逐笔核对各自拥有完全独立的 `PARTIAL_UNWIND` 与 `EARLY_TERMINATION` 路径，确认属正常拆单而非重复录单，予以保留。
 
 ---
 
-## 4. 清洗前后全表对照与 100% 后验钩稽校验
+## 4. 清洗前后全表对照与 100% 余额核对校验
 
 ### 4.1 清洗前后表结构与行数变化总览
 
@@ -149,8 +149,8 @@
 | `trades_clean.csv` | 10,568 → **10,607** | 17 → 26 | 补入 DQ-03 反推的 39 笔合约；新增 9 列：`notional_raw`、`notional_unit_corrected`、`notional_corrected`、`is_reconstructed_orphan`、`is_cancelled`、`is_transfer_in`、`is_valid_new_trade`、`entity_id`、`manager_id` |
 | `lifecycle_events_clean.csv` | 21,736 → **21,620** | 9 → 15 | 删 154 条 DQ-02 重复行 - 删 1 条 DQ-04 窗口前到期 + 补 39 条 DQ-03 合成 `NEW` = `21,620` 行；新增 6 列：`is_reconstructed_orphan_trade`、`is_synthetic_event`、`is_cancelled_trade`、`entity_id`、`manager_id`、`event_order` |
 | `opening_positions_clean.csv` | 886 → **885** | 4 → 6 | 剔除 1 笔 DQ-04 `T1001854`；新增 `entity_id`、`manager_id` |
-| `rating_history_clean.csv` | 762 → **696** | 5 → 10 | 剔除 58 个 0 交易外溢账户记录；新增 `entity_id`、`manager_id`、`is_initial_row`、`reason_order`、`is_migration_reinit` |
-| `quarterly_profile_clean.csv` | 4,021 → **3,209** | 4 → 6 | 剔除 58 个外溢账户记录，校验 265 实体合并后零季末重叠；新增 `entity_id`、`manager_id` |
+| `rating_history_clean.csv` | 762 → **696** | 5 → 10 | 剔除 58 个无交易额外账户记录；新增 `entity_id`、`manager_id`、`is_initial_row`、`reason_order`、`is_migration_reinit` |
+| `quarterly_profile_clean.csv` | 4,021 → **3,209** | 4 → 6 | 剔除 58 个额外账户记录，校验 265 实体合并后无季末重叠；新增 `entity_id`、`manager_id` |
 | `fx_daily_calendar.csv` | 新增表（2,283 行） | 6 列 | `2020-07-01`～`2026-09-30` 全自然日汇率（`USDCNY`、`HKDCNY` 非交易日 `ffill`，附 `fx_source_date` 与 `CNYCNY = 1.0`） |
 
 ### 4.2 清洗后全量账平校验结果
@@ -158,13 +158,13 @@
 - **逐事件余额误差笔数**：`0`（误差阈值 `< 0.01` 元）；
 - **期末 `LIVE` 合约还原余额 `<= 0` 错误笔数**：`0`；
 - **期末非 `LIVE` 合约还原余额 `!= 0` 错误笔数**：`0`；
-- **总钩稽准确率**：**100.00%（10,607 / 10,607 账平）**。
+- **总核对准确率**：**100.00%（10,607 / 10,607 笔全部账平）**。
 
 ---
 
 ## 5. 主体结构、双系统特征与业务节奏摸底（供口径制定参考）
 
-### 5.1 账户层（265 户）vs 管理人层（171 户）异质性检验
+### 5.1 账户层（265 户）vs 管理人层（171 户）差异分析
 - 265 个实体账户归属 171 个管理人，其中 **59 个管理人**拥有多个账户（最多 6 户，共涵盖 158 个原始账户）。
 - 在这 59 个多账户管理人内部：**78.0%（46/59）** 旗下不同账户当前评级不一致，**52.5%（31/59）** 权限状态不一致（部分正常、部分关停），**45.8%（27/59）** 同时跨越 `SYS_A` 与 `SYS_B` 两套系统，仅 `client_type` 100% 一致。
 - **口径结论**：同一管理人下不同产品户生命周期高度独立，直接按 `manager_id` 聚合会掩盖单产品户的退坡与清盘轨迹；因此主线以 **迁户合并后的实体账户（265 户）** 为分析主体，同时保留 `manager_id`（171 户）作敏感性对照。

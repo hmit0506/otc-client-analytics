@@ -1,4 +1,4 @@
-"""第 3 周深化版高可解释性可视化模块（fig10～fig13：外生模型与双视角块检验、S4 回流突破、续作断崖与 S2 归因、外生冲击个案轨迹）。"""
+"""第 3 周深化版可视化模块（fig10～fig13：外生模型与特征块检验、S4 回流突破、续作分化与 S2 归因、外生冲击个案轨迹）。"""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ DEEPENING_MODEL_COLORS: dict[str, str] = {
 
 BLOCK_CN: dict[str, str] = {
     "maturity_schedule": "到期排期 (内生)",
-    "rating_and_aum": "点时评级与季末AUM (外生)",
+    "rating_and_aum": "历史时点评级与季末AUM (外生)",
     "lifecycle_stress": "敲入与平仓压力 (内生)",
     "trading_momentum": "开仓动能与峰值比 (内生)",
     "market_regime": "外部市场与标的回撤 (外生)",
@@ -223,7 +223,7 @@ def plot_deepening_model_and_blocks(
     ax2.set_xlim(-0.028, 0.044)
     ax2.set_ylim(0.2, 11.7)
     ax2.set_xlabel("配对 3 个月 ΔLog-Loss 及客户级 95% Bootstrap CI", fontsize=9.6, fontweight="semibold")
-    ax2.set_title("B. 留一剔除式消融（上）与前向单块增量（下）双视角互证", fontsize=11.3, fontweight="semibold", pad=10)
+    ax2.set_title("B. 留一剔除式消融（上）与前向单块增量（下）结果对比", fontsize=11.3, fontweight="semibold", pad=10)
 
     ax2.text(
         0.0425,
@@ -247,7 +247,7 @@ def plot_deepening_model_and_blocks(
     )
 
     fig.suptitle(
-        "图 10｜深化版 3 个月预测增益与双视角特征块检验：动态状态/冲击显著有效，静态标签持续增噪",
+        "图 10｜深化版 3 个月预测增益与两类特征块检验：动态状态/冲击显著有效，静态标签持续增噪",
         fontsize=12.6,
         fontweight="semibold",
         y=0.98,
@@ -256,8 +256,8 @@ def plot_deepening_model_and_blocks(
         0.012,
         0.010,
         "注：左图 * 表示配对客户级 Cluster Bootstrap 95% 显著优于 M2，** 表示同时显著优于 M2 与 M3（5 折外推 2024-07 至 2026-09）。"
-        "右图双视角高度一致：点时评级与季末 AUM 为头号外生驱动块（单加即降 -0.0133 优于全量 M4，剔除显著恶化 +0.0091），"
-        "客户静态画像与产品静态历史在两种检验中均为冗余/增噪；外部市场线性主效应温和（-0.0035），但与 AUM/评级在 M5 树模型中产生强非线性协同。",
+        "右图两类检验结论一致：历史时点评级与季末 AUM 为首位外生驱动块（单加即降 -0.0133 优于全量 M4，剔除显著恶化 +0.0091），"
+        "客户静态画像与产品静态历史在两种检验中均为冗余/增噪；外部市场线性主效应温和（-0.0035），但与 AUM/评级在 M5 树模型中产生明显非线性交互。",
         fontsize=8.1,
         color="#475569",
     )
@@ -424,10 +424,10 @@ def plot_deepening_reactivation_and_drivers(
     ax2.set_xlim(0.0, 32.5)
     ax2.set_ylim(0.7, 10.7)
     ax2.set_xlabel("S4 深度沉睡客户 3 个月实际回流率 (%) 及客户级 95% CI", fontsize=9.6, fontweight="semibold")
-    ax2.set_title("B. 外生信号如何穿透 S4 沉睡黑箱（单调回流阶梯实证）", fontsize=11.0, fontweight="semibold", pad=10)
+    ax2.set_title("B. 外生信号如何区分 S4 沉睡客群（分组实际回流率）", fontsize=11.0, fontweight="semibold", pad=10)
 
     ax2.annotate(
-        "0/783 零回流！\nAUM 归零精准剔除\n25% 僵尸户，省去无效外呼",
+        "0/783 零回流！\nAUM 归零精准识别\n25% 退出客户，减少无效外呼",
         xy=(11.0, 9.8),
         xytext=(18.2, 8.75),
         fontsize=8.0,
@@ -438,8 +438,8 @@ def plot_deepening_reactivation_and_drivers(
     )
 
     fig.suptitle(
-        "图 11｜沉睡回流预警实现从“无米之炊”到 3.08 倍精准捕获：AUM 归零隔离僵尸户，扩增与销售上调锁定 6 倍回流",
-        fontsize=12.4,
+        "图 11｜沉睡回流预警突破内生瓶颈（Top-20% 捕获 61.5%、Lift 3.08x）：AUM 归零排除退出客户，扩增与上调锁定高回流群体",
+        fontsize=12.0,
         fontweight="semibold",
         y=0.98,
     )
@@ -447,7 +447,7 @@ def plot_deepening_reactivation_and_drivers(
         0.012,
         0.010,
         "注：左图基于 5 折外推 2024-07 至 2026-09 全部 S3/S4 样本，M5 将回流 PR-AUC 由 M2 的 0.071 翻倍提升至 0.160（AUROC 0.797，Brier 显著优于 M2 与 M3）。"
-        "右图基于全周期 S4 实证分层（AUM 分层限定 2023-06 起有披露窗口），揭示 M5 突破机理：AUM 从归零（0.0%）到环比扩增（12.4%）呈严格单调阶梯，"
+        "右图基于全周期 S4 分组统计（AUM 分组限定 2023-06 起有披露窗口），直观展示 M5 改进来源：AUM 从归零（0.0%）到环比扩增（12.4%）回流率严格递增，"
         "近 6 月销售推动评级上调使回流率跃升 6 倍（2.4%→14.5%），客户偏好标的走出深度回撤使回流率提升 1.8 倍。",
         fontsize=8.0,
         color="#475569",
@@ -464,7 +464,7 @@ def plot_rollover_and_s2_drift(
     s2_kitagawa_df: pd.DataFrame,
     output_path: Path,
 ) -> None:
-    """图 12：合约了结后 90 天续作机制断崖与外生梯度（左）+ 2025–2026 年 S2→S3 退出率飙升的通道拆分与 Kitagawa 归因（右）。"""
+    """图 12：合约了结后 90 天续作机制断崖与外生梯度（左）+ 2025–2026 年 S2→S3 退出率大幅上升的通道拆分与 Kitagawa 归因（右）。"""
     _configure_style()
     fig, axes = plt.subplots(1, 2, figsize=(15.8, 6.3), gridspec_kw={"width_ratios": [1.12, 1.05]})
 
@@ -532,7 +532,7 @@ def plot_rollover_and_s2_drift(
     ax.set_xlim(0.0, 138.0)
     ax.set_ylim(1.1, 13.0)
     ax.set_xlabel("合约了结后 90 天全口径续作率 (%) 及客户级 95% CI", fontsize=9.6, fontweight="semibold")
-    ax.set_title("A. 90 天续作率：清仓与敲入造成断崖，外生冲击呈单调梯度", fontsize=11.0, fontweight="semibold", pad=10)
+    ax.set_title("A. 90 天续作率：清仓与敲入导致大幅回落，外生冲击呈清晰梯度", fontsize=11.0, fontweight="semibold", pad=10)
 
     ax.text(
         135.5,
@@ -615,7 +615,7 @@ def plot_rollover_and_s2_drift(
     )
 
     ax2_r.annotate(
-        "2024 敲入锁仓峰值\n78.9% 钉死在 S2",
+        "2024 敲入锁仓峰值\n78.9% 滞留在 S2",
         xy=(2, ki_share[2]),
         xytext=(0.15, 76.5),
         fontsize=7.8,
@@ -671,7 +671,7 @@ def plot_rollover_and_s2_drift(
     ax2.set_ylim(0.0, 42.0)
     ax2_r.set_ylabel("S2 存量池结构占比 (%)", fontsize=9.4, fontweight="semibold", color="#475569")
     ax2_r.set_ylim(0.0, 124.0)
-    ax2.set_title("B. 2025–2026 年 S2→S3 加速退出的双引擎归因", fontsize=11.0, fontweight="semibold", pad=32)
+    ax2.set_title("B. 2025–2026 年 S2→S3 加速退出的双重驱动归因", fontsize=11.0, fontweight="semibold", pad=32)
 
     h1, lb1 = ax2.get_legend_handles_labels()
     h2, lb2 = ax2_r.get_legend_handles_labels()
@@ -689,7 +689,7 @@ def plot_rollover_and_s2_drift(
     )
 
     fig.suptitle(
-        "图 12｜合约续作机制断崖与 S2 跨年退出归因：曾敲入+清仓是续作杀手，2025–2026 S2 提速源于敲入出清薄仓与止盈敲出",
+        "图 12｜合约续作分化与 S2 跨年退出归因：曾敲入+清仓续作率最低，2025–2026 S2 提速源于敲入出清薄仓与止盈敲出",
         fontsize=12.2,
         fontweight="semibold",
         y=0.98,
@@ -698,8 +698,8 @@ def plot_rollover_and_s2_drift(
         0.012,
         0.010,
         "注：左图严格剔除期末右删失窗口（90 天有效 n=7,368 笔、247 户），全样本 30/60/90 天续作率 76.8%/83.2%/85.5%（T+0 滚续 18.3%、中位间隔 5 天），"
-        "近九成续作在 30 天内落地；清仓+敲入到期 90 天续作仅 14.3%（30 天 5.7%）。右图表明 2025–2026 年 S2 退出飙升并非客户流失恶化，"
-        "而是 2024 敲入锁仓出清使 S2 池大幅缩容并极度薄仓化，叠加上涨行情触发纯敲出清仓占比暴涨 8 倍（0.9%→7.7%）、同时 2026 年 S2→S1 回升至 20.5%。",
+        "近九成续作在 30 天内落地；清仓+敲入到期 90 天续作仅 14.3%（30 天 5.7%）。右图表明 2025–2026 年 S2 退出率上升并非客户流失恶化，"
+        "而是 2024 敲入锁仓出清使 S2 池大幅缩容并薄仓化，叠加上涨行情触发纯敲出清仓占比增至 8 倍（0.9%→7.7%）、同时 2026 年 S2→S1 回升至 20.5%。",
         fontsize=8.0,
         color="#475569",
     )
@@ -784,7 +784,7 @@ def select_deepening_exogenous_cases(
     row_a = cand_a.sort_values(["gain", "ym"], ascending=[False, True]).iloc[0]
     eid_a = str(row_a[id_col])
 
-    # 案例 B：S4 长期 AUM=0.0 僵尸户真阴性隔离（至少 20 个样本外月全程 S4 且无回流，M5 全程压低）
+    # 案例 B：S4 长期 AUM=0.0 零规模退出客户稳定排除（至少 20 个样本外月全程 S4 且无回流，M5 全程维持低概率）
     s4_zero_grp = (
         m[(m["origin_state"] == "S4_深度沉睡") & (m["aum_is_zero"] == 1.0)]
         .groupby(id_col)
@@ -828,7 +828,7 @@ def select_deepening_exogenous_cases(
         },
         {
             "case_code": "案例 B",
-            "role": "AUM 归零僵尸户真阴性锁定（全程 S4）",
+            "role": "AUM 归零退出客户稳定排除（全程 S4，零误报）",
             "mode": "reactivation",
             "entity_id": eid_b,
             "trigger_ym": None,
@@ -929,7 +929,7 @@ def plot_deepening_exogenous_cases(
                 0.02,
                 0.78,
                 f"全程 25+ 个月季末 AUM = 0.0（规模归零）：即便 2025-10 / 2026-05 行情大涨 +20%，\n"
-                f"M5 仍将回流概率牢牢锁定在均值 {y_m5.mean():.2f}%（最高 {y_m5.max():.2f}%），避免销售无效外呼。",
+                f"M5 仍将回流概率稳定控制在均值 {y_m5.mean():.2f}%（最高 {y_m5.max():.2f}%），避免销售无效外呼。",
                 transform=ax.transAxes,
                 fontsize=8.3,
                 fontweight="semibold",
@@ -969,7 +969,7 @@ def plot_deepening_exogenous_cases(
             ax.annotate(
                 f"{trig_ym}（仍在 S1，持仓 {trig_row['outstanding_notional_cny']/1e8:.2f} 亿）：\n"
                 f"季末 AUM 骤降（Δlog={trig_row['aum_qoq_log_change']:.2f}）\n"
-                f"M5 抢先拉响 {trig_row['m5_dg']*100:.1f}% 警报，M2 仅 {trig_row['m2_dg']*100:.1f}%！",
+                f"M5 提前发出 {trig_row['m5_dg']*100:.1f}% 高风险预警，M2 仅 {trig_row['m2_dg']*100:.1f}%！",
                 xy=(trig_dt, float(trig_row["m5_dg"]) * 100.0),
                 xytext=(pd.to_datetime("2024-08-01"), 58.0),
                 fontsize=8.1,
@@ -1009,7 +1009,7 @@ def plot_deepening_exogenous_cases(
     )
 
     fig.suptitle(
-        "图 13｜外生信号在具体客户轨迹中的增量价值：捕捉 M2 失明的沉睡唤醒、隔离归零僵尸户、提前预警大仓退坡",
+        "图 13｜外生信号在具体客户轨迹中的增量价值：捕捉 M2 失明的沉睡唤醒、稳定排除归零退出客户、提前预警大仓退坡",
         fontsize=12.4,
         fontweight="semibold",
         y=0.985,
