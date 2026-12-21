@@ -26,6 +26,10 @@ from otc_client_analytics.models.features import (
     build_advanced_feature_panel,
     summarize_feature_health,
 )
+from otc_client_analytics.models.rollover import (
+    analyze_s2_yearly_drift,
+    build_rollover_event_panel,
+)
 from otc_client_analytics.states.definitions import assign_states, get_state_order
 
 
@@ -210,4 +214,122 @@ def test_deepening_m4_m5_reproducibility_and_compare_invariants(tmp_path) -> Non
     assert len(abl) == 14  # 7 dropped blocks x 2 horizons
     assert set(fwd["added_block"]) == {"client_profile", "rating_and_aum", "market_regime"}
     assert "maturity_schedule" in set(abl["dropped_block"])
+
+
+def test_deepening_rollover_censoring_and_causality(tmp_path) -> None:
+    """验证阶段 C 续作分析的右删失过滤、单调性约束及 2024-06-30 未来截断零泄露因果性。"""
+    deep_cfg = load_yaml_config(CONFIGS_DIR / "deepening.yaml")
+    base_cfg = load_yaml_config(DEFAULT_BASELINE_CONFIG)
+
+    cleaned = clean_raw_dataset(output_dir=tmp_path / "cleaned")
+    market_daily = load_raw_csv("market_daily")
+
+    ev_full = build_rollover_event_panel(cleaned, market_daily, deep_cfg, base_cfg)
+    assert len(ev_full) == 7691
+    assert ev_full["trade_id"].nunique() == len(ev_full)
+
+    obs_end = pd.to_datetime(ev_full["obs_end_date"].iloc[0])
+    for h in (30, 60, 90):
+        expected_valid = (pd.to_datetime(ev_full["exit_date"]) + pd.Timedelta(days=h)) <= obs_end
+        assert (ev_full[f"valid_window_{h}d"] == expected_valid).all()
+        assert ev_full.loc[expected_valid, f"rollover_any_{h}d"].notna().all()
+        assert ev_full.loc[~expected_valid, f"rollover_any_{h}d"].isna().all()
+        # 严格子集单调性：T+1..h <= T+0..h，同产品 <= 全口径
+        v_mask = expected_valid
+        assert (ev_full.loc[v_mask, f"rollover_strict_after_{h}d"] <= ev_full.loc[v_mask, f"rollover_any_{h}d"]).all()
+        p_mask = v_mask & ev_full[f"rollover_same_product_{h}d"].notna()
+        assert (ev_full.loc[p_mask, f"rollover_same_product_{h}d"] <= ev_full.loc[p_mask, f"rollover_any_{h}d"]).all()
+
+    v90 = ev_full["valid_window_90d"]
+    assert (ev_full.loc[v90, "rollover_any_30d"] <= ev_full.loc[v90, "rollover_any_60d"]).all()
+    assert (ev_full.loc[v90, "rollover_any_60d"] <= ev_full.loc[v90, "rollover_any_90d"]).all()
+
+    # 未来截断防泄露测试：截断 2024-06-30 之后全部原始清洗表与行情
+    cutoff = pd.Timestamp("2024-06-30")
+    acc_trunc = cleaned.accounts_clean[
+        pd.to_datetime(cleaned.accounts_clean["entity_open_date"]) <= cutoff
+    ].copy()
+    valid_entities = set(acc_trunc["entity_id"].astype(str))
+    cleaned_trunc = replace(
+        cleaned,
+        accounts_clean=acc_trunc,
+        trades_clean=cleaned.trades_clean[
+            (cleaned.trades_clean["trade_date"] <= cutoff)
+            & (cleaned.trades_clean["entity_id"].astype(str).isin(valid_entities))
+        ].copy(),
+        lifecycle_events_clean=cleaned.lifecycle_events_clean[
+            (cleaned.lifecycle_events_clean["event_date"] <= cutoff)
+            & (cleaned.lifecycle_events_clean["entity_id"].astype(str).isin(valid_entities))
+        ].copy(),
+        rating_history_clean=cleaned.rating_history_clean[
+            (pd.to_datetime(cleaned.rating_history_clean["effective_date"]) <= cutoff)
+            & (cleaned.rating_history_clean["entity_id"].astype(str).isin(valid_entities))
+        ].copy(),
+        quarterly_profile_clean=cleaned.quarterly_profile_clean[
+            (pd.to_datetime(cleaned.quarterly_profile_clean["as_of_date"]) <= cutoff)
+            & (cleaned.quarterly_profile_clean["entity_id"].astype(str).isin(valid_entities))
+        ].copy(),
+    )
+    market_trunc = market_daily[market_daily["date"] <= cutoff].copy()
+    ev_trunc = build_rollover_event_panel(cleaned_trunc, market_trunc, deep_cfg, base_cfg)
+
+    a = ev_full[pd.to_datetime(ev_full["exit_date"]) <= cutoff].sort_values("trade_id").reset_index(drop=True)
+    b = ev_trunc.sort_values("trade_id").reset_index(drop=True)
+    assert len(a) == len(b)
+    for col in (
+        "exit_mechanism",
+        "is_book_emptying_exit",
+        "aum_regime_at_exit",
+        "rating_regime_at_exit",
+        "market_drawdown_at_exit",
+    ):
+        assert (a[col].astype(str) == b[col].astype(str)).all(), f"续作背景列 {col} 存在未来信息泄露！"
+
+    for h in (30, 60, 90):
+        m_valid = b[f"valid_window_{h}d"].to_numpy()
+        np.testing.assert_allclose(
+            a.loc[m_valid, f"rollover_any_{h}d"].to_numpy(),
+            b.loc[m_valid, f"rollover_any_{h}d"].to_numpy(),
+            atol=1e-12,
+        )
+
+
+def test_deepening_s2_drift_and_kitagawa_identity(tmp_path) -> None:
+    """验证 S2 退出通道加和恒等与 Kitagawa 精确结构分解零残差及空单元格处理。"""
+    base_cfg = load_yaml_config(DEFAULT_BASELINE_CONFIG)
+    cleaned = clean_raw_dataset(output_dir=tmp_path / "cleaned")
+    market_daily = load_raw_csv("market_daily")
+    panel = build_monthly_behavior_panel(cleaned, entity_level="account", fx_mode="valuation_date")
+    st_panel = assign_states(panel, base_cfg["states"])
+    adv_feat = build_advanced_feature_panel(cleaned, st_panel, base_cfg, horizons=(1, 3))
+    deep_feat = build_deepening_feature_panel(cleaned, adv_feat, market_daily, base_cfg)
+
+    yearly_df, kitagawa_df = analyze_s2_yearly_drift(deep_feat, id_col="entity_id", n_bootstrap=200, seed=42)
+    # 退出通道严格互斥且加和等于 s2_to_s3_rate
+    ch_sum = (
+        yearly_df["exit_share_pure_ko"]
+        + yearly_df["exit_share_pure_mat"]
+        + yearly_df["exit_share_pure_et"]
+        + yearly_df["exit_share_mixed"]
+    )
+    np.testing.assert_allclose(ch_sum.to_numpy(), yearly_df["s2_to_s3_rate"].to_numpy(), atol=1e-12)
+
+    # Kitagawa 恒等式零残差校验
+    totals = kitagawa_df[kitagawa_df["stratum"] == "合计(TOTAL)"]
+    assert len(totals) == 4
+    np.testing.assert_allclose(
+        (totals["composition_effect"] + totals["rate_effect"]).to_numpy(),
+        totals["rate_delta"].to_numpy(),
+        atol=1e-12,
+    )
+
+    # 2026 年“持有已敲入合约”为空单元格时，退出率应记为 NaN 且 rate_effect 为 0（全部归入结构迁移）
+    empty_cell = kitagawa_df[
+        (kitagawa_df["comparison"] == "2026_vs_2022_2024")
+        & (kitagawa_df["stratum"] == "持有已敲入合约")
+    ].iloc[0]
+    assert int(empty_cell["n_comp"]) == 0
+    assert np.isnan(empty_cell["rate_comp"])
+    assert float(empty_cell["rate_effect"]) == 0.0
+
 

@@ -1,4 +1,4 @@
-"""第 3 周深化版入口脚本（支持 --stage prep 与 --stage compare 一键复现）。"""
+"""第 3 周深化版入口脚本（支持 --stage prep / compare / rollover / plot / full 一键复现）。"""
 
 from __future__ import annotations
 
@@ -39,7 +39,19 @@ from otc_client_analytics.models.features import (
     build_advanced_feature_panel,
     summarize_feature_health,
 )
+from otc_client_analytics.models.rollover import (
+    analyze_s2_yearly_drift,
+    build_rollover_event_panel,
+    summarize_rollover_tables,
+)
 from otc_client_analytics.states.definitions import assign_states, get_state_order
+from otc_client_analytics.visualization.deepening_plots import (
+    plot_deepening_exogenous_cases,
+    plot_deepening_model_and_blocks,
+    plot_deepening_reactivation_and_drivers,
+    plot_rollover_and_s2_drift,
+    select_deepening_exogenous_cases,
+)
 
 DEFAULT_DEEPENING_CONFIG: Path = CONFIGS_DIR / "deepening.yaml"
 
@@ -271,8 +283,7 @@ def run_deepening_compare(config_path: Path | str = DEFAULT_DEEPENING_CONFIG) ->
             )
             res_by_model[m_name] = res
             oof_by_model[m_name] = res["oof_predictions"]
-            if m_name in ("M4_deepening_logit", "M5_deepening_gbdt"):
-                res["oof_predictions"].to_csv(processed_dir / f"oof_{m_name}_{h}m.csv", index=False)
+            res["oof_predictions"].to_csv(processed_dir / f"oof_{m_name}_{h}m.csv", index=False)
             fold_frames.append(res["by_fold"])
 
         oof_m2 = oof_by_model["M2_endogenous_logit"]
@@ -652,6 +663,235 @@ def run_deepening_compare(config_path: Path | str = DEFAULT_DEEPENING_CONFIG) ->
     return summary
 
 
+def run_deepening_rollover(config_path: Path | str = DEFAULT_DEEPENING_CONFIG) -> dict[str, Any]:
+    """阶段 C：合约到期/敲出 30/60/90 天续作机制专项分析与 2025–2026 年 S2 加速退出归因。"""
+    deep_cfg = load_yaml_config(config_path)
+    adv_cfg = load_yaml_config(deep_cfg["advanced_config"])
+    base_cfg = load_yaml_config(deep_cfg["baseline_config"])
+
+    out_cfg = deep_cfg["outputs"]
+    val_cfg = adv_cfg["validation"]
+    roll_cfg = deep_cfg["rollover"]
+    processed_dir = _resolve_dir(out_cfg["processed_dir"])
+    tables_dir = _resolve_dir(out_cfg["tables_dir"])
+    processed_dir.mkdir(parents=True, exist_ok=True)
+    tables_dir.mkdir(parents=True, exist_ok=True)
+
+    entity_level = base_cfg["data"]["entity_level"]
+    id_col = "entity_id" if entity_level == "account" else "manager_id"
+    horizons = sorted(int(h) for h in roll_cfg["horizons_days"])
+    n_boot = int(val_cfg["bootstrap_resamples"])
+    seed = int(val_cfg["bootstrap_seed"])
+    ci_level = float(val_cfg["ci_level"])
+
+    cleaned = clean_raw_dataset(output_dir=INTERIM_DATA_DIR / "cleaned")
+    market_daily = load_raw_csv("market_daily")
+
+    # 1) 合约了结事件续作宽表与两张分层汇总表
+    event_panel = build_rollover_event_panel(
+        cleaned=cleaned,
+        market_daily=market_daily,
+        deep_cfg=deep_cfg,
+        baseline_cfg=base_cfg,
+    )
+    mech_df, seg_df = summarize_rollover_tables(
+        event_panel=event_panel,
+        horizons=horizons,
+        id_col=id_col,
+        n_bootstrap=n_boot,
+        ci_level=ci_level,
+        seed=seed,
+    )
+
+    # 2) 2025–2026 年 S2 加速退出归因与 Kitagawa 精确结构分解
+    deep_panel_path = processed_dir / "client_monthly_deepening_features.csv"
+    if deep_panel_path.exists():
+        deep_panel = pd.read_csv(deep_panel_path)
+    else:
+        deep_panel, _, _, _, _ = _prepare_deepening_panel(deep_cfg, adv_cfg, base_cfg)
+
+    s2_yearly_df, s2_kitagawa_df = analyze_s2_yearly_drift(
+        deep_feature_panel=deep_panel,
+        id_col=id_col,
+        n_bootstrap=n_boot,
+        ci_level=ci_level,
+        seed=seed,
+    )
+
+    event_panel.to_csv(processed_dir / "rollover_event_panel.csv", index=False)
+    mech_df.to_csv(tables_dir / "deepening_rollover_by_mechanism.csv", index=False)
+    seg_df.to_csv(tables_dir / "deepening_rollover_by_exogenous_and_segment.csv", index=False)
+    s2_yearly_df.to_csv(tables_dir / "deepening_s2_drift_attribution.csv", index=False)
+    s2_kitagawa_df.to_csv(tables_dir / "deepening_s2_kitagawa_decomposition.csv", index=False)
+
+    summary = {
+        "config_name": deep_cfg["name"],
+        "total_exit_events": len(event_panel),
+        "unique_exit_entities": int(event_panel[id_col].nunique()),
+        "obs_end_date": str(pd.to_datetime(event_panel["obs_end_date"].iloc[0]).date()),
+        "valid_events_by_horizon": {
+            f"{h}d": int(event_panel[f"valid_window_{h}d"].sum()) for h in horizons
+        },
+        "overall_rollover": mech_df[mech_df["dimension"] == "overall"].to_dict(orient="records"),
+        "s2_yearly_drift": s2_yearly_df.to_dict(orient="records"),
+        "s2_kitagawa_totals": s2_kitagawa_df[s2_kitagawa_df["stratum"] == "合计(TOTAL)"].to_dict(
+            orient="records"
+        ),
+    }
+    (processed_dir / "deepening_rollover_summary.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2, default=str),
+        encoding="utf-8",
+    )
+
+    print("=== 1. 合约了结后 30/60/90 天续作率（全样本 / 了结机制 / 清仓口径）===")
+    print(
+        mech_df[
+            [
+                "dimension",
+                "stratum",
+                "horizon_days",
+                "n_events",
+                "n_entities",
+                "rollover_any_rate",
+                "rollover_any_ci_low",
+                "rollover_any_ci_high",
+                "rollover_same_product_rate",
+                "t0_same_day_rate",
+                "median_days_to_rollover_max_h",
+            ]
+        ].to_string(index=False)
+    )
+    print("\n=== 2. 90 天续作率按外生冲击 / 产品 / 客户类型 / 年度分层 ===")
+    seg90 = seg_df[seg_df["horizon_days"] == max(horizons)]
+    print(
+        seg90[
+            [
+                "dimension",
+                "stratum",
+                "n_events",
+                "n_entities",
+                "rollover_any_rate",
+                "rollover_any_ci_low",
+                "rollover_any_ci_high",
+                "rollover_same_product_rate",
+                "median_days_to_rollover_max_h",
+            ]
+        ].to_string(index=False)
+    )
+    print("\n=== 3. S2 逐年退出动态与退出通道拆分 ===")
+    print(
+        s2_yearly_df[
+            [
+                "period",
+                "n_rows",
+                "n_entities",
+                "s2_to_s1_rate",
+                "s2_to_s2_rate",
+                "s2_to_s3_rate",
+                "exit_share_pure_ko",
+                "exit_share_pure_mat",
+                "exit_share_pure_et",
+                "share_single_contract",
+                "share_has_ki_live",
+                "share_all_mature_3m",
+            ]
+        ].to_string(index=False)
+    )
+    print("\n=== 4. Kitagawa 精确结构分解（2025/2026 vs 2022–2024 均值基准）===")
+    print(
+        s2_kitagawa_df[s2_kitagawa_df["stratum"] == "合计(TOTAL)"][
+            [
+                "comparison",
+                "decomposition_scheme",
+                "rate_base",
+                "rate_comp",
+                "rate_delta",
+                "composition_effect",
+                "rate_effect",
+                "total_effect",
+            ]
+        ].to_string(index=False)
+    )
+    return summary
+
+
+def _load_oof_3m(processed_dir: Path, primary_name: str, fallback_name: str | None = None) -> pd.DataFrame:
+    p1 = processed_dir / f"oof_{primary_name}_3m.csv"
+    if p1.exists():
+        return pd.read_csv(p1)
+    if fallback_name is not None:
+        p2 = processed_dir / f"oof_{fallback_name}_3m.csv"
+        if p2.exists():
+            return pd.read_csv(p2)
+    raise FileNotFoundError(f"未找到样本外预测文件：{p1}（请先运行 --stage compare）")
+
+
+def run_deepening_plot(config_path: Path | str = DEFAULT_DEEPENING_CONFIG) -> dict[str, Any]:
+    """阶段 D：绘制 4 张高可解释性深化主图（fig10～fig13）并导出匿名外生案例溯源表。"""
+    deep_cfg = load_yaml_config(config_path)
+    base_cfg = load_yaml_config(deep_cfg["baseline_config"])
+    out_cfg = deep_cfg["outputs"]
+
+    processed_dir = _resolve_dir(out_cfg["processed_dir"])
+    tables_dir = _resolve_dir(out_cfg["tables_dir"])
+    figures_dir = _resolve_dir(out_cfg["figures_dir"])
+    figures_dir.mkdir(parents=True, exist_ok=True)
+
+    id_col = "entity_id" if base_cfg["data"]["entity_level"] == "account" else "manager_id"
+
+    overall_df = pd.read_csv(tables_dir / "deepening_model_comparison_overall.csv")
+    origin_df = pd.read_csv(tables_dir / "deepening_model_comparison_by_origin.csv")
+    alerts_df = pd.read_csv(tables_dir / "deepening_model_comparison_alerts.csv")
+    forward_df = pd.read_csv(tables_dir / "deepening_forward_incremental.csv")
+    ablation_df = pd.read_csv(tables_dir / "deepening_leave_one_block_out_ablation.csv")
+    mech_df = pd.read_csv(tables_dir / "deepening_rollover_by_mechanism.csv")
+    seg_df = pd.read_csv(tables_dir / "deepening_rollover_by_exogenous_and_segment.csv")
+    s2_yearly_df = pd.read_csv(tables_dir / "deepening_s2_drift_attribution.csv")
+    s2_kitagawa_df = pd.read_csv(tables_dir / "deepening_s2_kitagawa_decomposition.csv")
+    deep_panel = pd.read_csv(processed_dir / "client_monthly_deepening_features.csv")
+
+    oof_m2 = _load_oof_3m(processed_dir, "M2_endogenous_logit", "M2_behavioral_logit")
+    oof_m3 = _load_oof_3m(processed_dir, "M3_endogenous_gbdt", "M3_gbdt_calibrated")
+    oof_m4 = _load_oof_3m(processed_dir, "M4_deepening_logit")
+    oof_m5 = _load_oof_3m(processed_dir, "M5_deepening_gbdt")
+
+    fig10 = figures_dir / "fig10_deepening_model_and_blocks.png"
+    fig11 = figures_dir / "fig11_deepening_reactivation_and_drivers.png"
+    fig12 = figures_dir / "fig12_deepening_rollover_and_s2_drift.png"
+    fig13 = figures_dir / "fig13_deepening_exogenous_cases.png"
+
+    plot_deepening_model_and_blocks(overall_df, origin_df, forward_df, ablation_df, fig10)
+    plot_deepening_reactivation_and_drivers(
+        oof_by_model_3m={
+            "M2_endogenous_logit": oof_m2,
+            "M3_endogenous_gbdt": oof_m3,
+            "M4_deepening_logit": oof_m4,
+            "M5_deepening_gbdt": oof_m5,
+        },
+        deep_feature_panel=deep_panel,
+        alerts_df=alerts_df,
+        output_path=fig11,
+        id_col=id_col,
+    )
+    plot_rollover_and_s2_drift(mech_df, seg_df, s2_yearly_df, s2_kitagawa_df, fig12)
+
+    cases = select_deepening_exogenous_cases(oof_m2, oof_m4, oof_m5, deep_panel, id_col=id_col)
+    case_audit_df = plot_deepening_exogenous_cases(cases, fig13)
+    case_audit_path = processed_dir / "deepening_exogenous_cases.csv"
+    case_audit_df.to_csv(case_audit_path, index=False)
+
+    summary = {
+        "figures": [str(fig10), str(fig11), str(fig12), str(fig13)],
+        "cases": [
+            {"case_code": c["case_code"], "role": c["role"], "entity_id": c["entity_id"], "trigger_ym": c["trigger_ym"]}
+            for c in cases
+        ],
+        "case_audit_csv": str(case_audit_path),
+    }
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return summary
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="运行第 3 周深化版分析流水线")
     parser.add_argument(
@@ -664,14 +904,23 @@ def main() -> None:
         "--stage",
         type=str,
         default="prep",
-        choices=["prep", "compare"],
-        help="执行阶段：prep=外生特征构建与体检，compare=主模型对比+前向增量+留一剔除式消融",
+        choices=["prep", "compare", "rollover", "plot", "full"],
+        help="执行阶段：prep/compare/rollover/plot/full",
     )
     args = parser.parse_args()
     if args.stage == "prep":
         run_deepening_prep(args.config)
     elif args.stage == "compare":
         run_deepening_compare(args.config)
+    elif args.stage == "rollover":
+        run_deepening_rollover(args.config)
+    elif args.stage == "plot":
+        run_deepening_plot(args.config)
+    elif args.stage == "full":
+        run_deepening_prep(args.config)
+        run_deepening_compare(args.config)
+        run_deepening_rollover(args.config)
+        run_deepening_plot(args.config)
 
 
 if __name__ == "__main__":

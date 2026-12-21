@@ -15,7 +15,7 @@ This repository provides a fully reproducible Python quantitative analytics fram
 The framework is structured in three progressive stages:
 - **Baseline (Completed)**: End-to-end raw data quality audit (DQ-01 to DQ-09) and standalone standardized cleaning (100% notional and status reconciliation across 10,607 contracts); 5-state lifecycle taxonomy, state distributions, Kaplan-Meier sojourn times (with strict isolation of left-censored and right-censored spells), multi-horizon transition matrices, entity-level Cluster Bootstrap 95% CIs, and a 6-scenario sensitivity suite.
 - **Advanced (Completed)**: 34 zero-leakage endogenous behavioral and maturity-schedule features evaluated across 5 expanding-window walk-forward folds (27 out-of-sample months), benchmarking four nested models (`M0` static Markov → `M1` semi-Markov rule clock → `M2` origin-conditioned L2 multinomial logistic regression → `M3` temperature-calibrated HistGBDT) alongside forward incremental feature-block comparisons, achieving 3-month downgrade early warning (AUROC `0.9015`, Top-20% capture `75.29%`).
-- **Deepening (In Progress)**: Incorporating exogenous covariates (client profile, historical rating changes, quarterly AUM, and market return/volatility/drawdown/knock-in regimes) for forward incremental comparison and leave-one-block-out ablation, post-maturity/knock-out rollover analysis, and driver attribution.
+- **Deepening (Completed)**: Adds 28 strictly causal exogenous features (client profile, point-in-time rating change reasons, quarterly AUM strictly separating `NaN` vs `0.0`, and client-weighted market drawdown/regime), validated via both forward incremental comparison and leave-one-block-out ablation on the exact 5-fold benchmark; breaks the `S4` dormancy reactivation bottleneck (`M5` 3m reactivation PR-AUC doubled from `0.0711` to `0.1597`, Top-20% capture `61.54%`, Lift `3.08x`), alongside 30/60/90-day post-maturity/knock-out rollover stratification across 7,691 exits and exact Kitagawa decomposition of the 2025–2026 `S2` exit acceleration.
 
 > Note: All datasets in this repository are synthetically generated for quantitative research and engineering demonstration and do not correspond to any real clients, institutions, or transactions.
 
@@ -32,35 +32,38 @@ OTC_Client_Analytics/
 ├── .gitignore                     # Git ignore rules
 ├── configs/
 │   ├── baseline.yaml              # Baseline methodology & parameter configuration
-│   └── advanced.yaml              # Advanced targets, walk-forward splits, metrics, and feature blocks
+│   ├── advanced.yaml              # Advanced targets, walk-forward splits, metrics, and feature blocks
+│   └── deepening.yaml             # Deepening exogenous blocks, dual block tests, and rollover config
 ├── data/
 │   ├── raw/                       # Synthetic raw datasets & data dictionary (read-only)
 │   ├── interim/
 │   │   ├── audit/                 # Full raw-data audit tables & anomaly extracts
 │   │   └── cleaned/               # Standalone cleaned data copies & objective monthly behavior panel
-│   └── processed/                 # State panel, 34-feature panel, OOF predictions, and case indices
+│   └── processed/                 # State panel, 34/62-feature panels, OOF predictions, rollover & case indices
 ├── src/
 │   └── otc_client_analytics/      # Core reusable Python package
 │       ├── config.py              # Project paths and YAML config loader
 │       ├── data/                  # Data ingestion, audit, standardization, and behavior panel
 │       ├── states/                # State definitions, distributions, KM sojourn times, and transitions
-│       ├── models/                # Zero-leakage features, walk-forward evaluator, and M0-M3 models
+│       ├── models/                # Causal endogenous/exogenous features, walk-forward eval, M0-M5 & rollover
 │       ├── validation/            # Cluster Bootstrap CIs, sensitivity suite, and boundary diagnostics
-│       └── visualization/         # Baseline & advanced figures and anonymized client timeline plots
+│       └── visualization/         # Baseline, advanced, and deepening figures & anonymized client trajectories
 ├── scripts/
 │   ├── run_data_audit.py          # Full raw-data audit CLI
 │   ├── run_cleaning.py            # Standalone cleaned-copy generator CLI
 │   ├── run_baseline.py            # End-to-end reproducible baseline CLI
-│   └── run_advanced.py            # Advanced features, M0-M3 comparison, incremental blocks & plotting CLI
+│   ├── run_advanced.py            # Advanced features, M0-M3 comparison, incremental blocks & plotting CLI
+│   └── run_deepening.py           # Deepening exogenous features, M4/M5, dual block tests, rollover & plotting CLI
 ├── notebooks/                     # Exploratory scratch notebooks (reusable logic lives in src/)
-├── tests/                         # Reconciliation, causality/anti-leakage, and pipeline regression tests
+├── tests/                         # Reconciliation, 6-table causality/anti-leakage, and regression tests
 ├── docs/
 │   ├── data_audit_log.md          # Data quality audit & anomaly remediation report (DQ-01 to DQ-09)
 │   ├── methodology_baseline.md    # Baseline methodology, statistical formulas, and empirical results
-│   └── methodology_advanced.md    # Advanced zero-leakage modeling, evaluation, and case studies
+│   ├── methodology_advanced.md    # Advanced zero-leakage modeling, evaluation, and case studies
+│   └── methodology_deepening.md   # Deepening exogenous drivers, dual block tests, rollover & S2 attribution
 └── reports/                       # Final research report and exported artifacts
-    ├── figures/                   # Exported figures (baseline fig00-fig05, advanced fig06-fig09)
-    └── tables/                    # Exported summary, forward incremental comparison, and diagnostic tables
+    ├── figures/                   # Exported figures (baseline fig00-fig05, advanced fig06-fig09, deepening fig10-fig13)
+    └── tables/                    # Exported summary, forward incremental, ablation, rollover & drift tables
 ```
 
 ### Raw Data Inventory (`data/raw/`, Read-Only)
@@ -138,6 +141,10 @@ python scripts/run_baseline.py --config configs/baseline.yaml
 # 4. Run full advanced pipeline: 34 causal features, 5-fold walk-forward M0-M3 comparison,
 #    forward incremental block analysis, paired Cluster Bootstrap tests, and diagnostic figures
 python scripts/run_advanced.py --config configs/advanced.yaml --stage full
+
+# 5. Run full deepening pipeline: 28 exogenous features, M4/M5 comparison, forward incremental &
+#    leave-one-block-out ablation, post-exit rollover & S2 Kitagawa attribution, and fig10-fig13
+python scripts/run_deepening.py --config configs/deepening.yaml --stage full
 ```
 
 ### 4.3 Configuration-Driven Specification
