@@ -149,7 +149,15 @@ python scripts/run_deepening.py --config configs/deepening.yaml --stage full
 
 ### 4.3 Configuration-Driven Specification
 
-Core definitions and modeling parameters—including entity aggregation (`entity_level`), state taxonomy (`scheme`), dormancy threshold (`dormant_max_months`), FX valuation mode (`fx_mode`), and orphan-event handling (`include_reconstructed_orphans`)—are declared in YAML files under `configs/`. Passing a modified configuration file via `--config` reproduces full downstream outputs under alternative assumptions.
+Core definitions and modeling parameters—including entity aggregation (`entity_level`), state taxonomy (`scheme`), dormancy threshold (`dormant_max_months`), FX valuation mode (`fx_mode`), and orphan-event handling (`include_reconstructed_orphans`)—are declared in YAML files under `configs/`. Passing a modified configuration file via `--config` reproduces full downstream outputs under alternative assumptions. The baseline CLI also supports inline `--set` overrides and `--output-dir` redirection without modifying repository files:
+
+```bash
+# Example: override dormancy cap to 12 months and isolate outputs
+python scripts/run_baseline.py --config configs/baseline.yaml --set states.dormant_max_months=12 --output-dir /tmp/otc_12m
+
+# Example: switch to manager-level aggregation (171 managers) and trade-date FX
+python scripts/run_baseline.py --config configs/baseline.yaml --set data.entity_level=manager --set data.fx_mode=trade_date --output-dir /tmp/otc_mgr
+```
 
 ---
 

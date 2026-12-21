@@ -675,10 +675,21 @@ def analyze_s2_yearly_drift(
     df["next_et"] = df.groupby(id_col)["early_term_count_1m"].shift(-1)
     df["year"] = df["ym"].str[:4]
 
-    s2 = df[(df["state"] == "S2_存续观望") & (df["target_state_1m"].notna())].copy()
-    s2["to_s1"] = (s2["target_state_1m"] == "S1_活跃交易").astype(float)
-    s2["to_s2"] = (s2["target_state_1m"] == "S2_存续观望").astype(float)
-    s2["to_s3"] = (s2["target_state_1m"] == "S3_短期休眠").astype(float)
+    # 兼容 5 状态与 6 状态口径下的“存续观望 / 活跃 / 短期休眠”状态名
+    all_states = set(df["state"].dropna().astype(str).unique())
+    if "S2_存续观望" in all_states:
+        hold_state = "S2_存续观望"
+        active_states = {"S1_活跃交易"}
+        dormant_state = "S3_短期休眠"
+    else:
+        hold_state = "S3_存续观望"
+        active_states = {"S1_高频活跃", "S2_常规活跃"}
+        dormant_state = "S4_短期休眠"
+
+    s2 = df[(df["state"] == hold_state) & (df["target_state_1m"].notna())].copy()
+    s2["to_s1"] = s2["target_state_1m"].isin(active_states).astype(float)
+    s2["to_s2"] = (s2["target_state_1m"] == hold_state).astype(float)
+    s2["to_s3"] = (s2["target_state_1m"] == dormant_state).astype(float)
     s2["is_single_contract"] = (s2["live_contract_count"] == 1).astype(float)
     s2["has_ki_live"] = (s2["ki_live_contract_count"] > 0).astype(float)
 

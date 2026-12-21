@@ -146,7 +146,15 @@ python scripts/run_deepening.py --config configs/deepening.yaml --stage full
 
 ### 4.3 配置驱动的口径扩展
 
-核心口径与建模参数均声明于 `configs/` 目录下的 YAML 配置文件中（例如实体合并粒度 `entity_level`、状态方案 `scheme`、沉睡阈值 `dormant_max_months`、汇率估值口径 `fx_mode` 与孤立事件处理开关 `include_reconstructed_orphans`）。修改配置副本并通过 `--config` 传入对应脚本，即可在相同流水线下复现替代口径结果。
+核心口径与建模参数均声明于 `configs/` 目录下的 YAML 配置文件中（例如实体合并粒度 `entity_level`、状态方案 `scheme`、沉睡阈值 `dormant_max_months`、汇率估值口径 `fx_mode` 与孤立事件处理开关 `include_reconstructed_orphans`）。修改配置副本并通过 `--config` 传入对应脚本，即可在相同流水线下复现替代口径结果；基础版脚本还支持命令行临时覆盖参数并重定向输出目录，无需改动主仓库配置：
+
+```bash
+# 示例：临时将休眠上限改为 12 个月，并将全部输出写入独立目录
+python scripts/run_baseline.py --config configs/baseline.yaml --set states.dormant_max_months=12 --output-dir /tmp/otc_12m
+
+# 示例：临时切换为管理人粒度（171 户）与交易日固定汇率
+python scripts/run_baseline.py --config configs/baseline.yaml --set data.entity_level=manager --set data.fx_mode=trade_date --output-dir /tmp/otc_mgr
+```
 
 ---
 

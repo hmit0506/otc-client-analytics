@@ -332,4 +332,13 @@ def test_deepening_s2_drift_and_kitagawa_identity(tmp_path) -> None:
     assert np.isnan(empty_cell["rate_comp"])
     assert float(empty_cell["rate_effect"]) == 0.0
 
+    # 6 状态口径兼容性校验：S3_存续观望应无报错完成逐年归因与 Kitagawa 分解
+    st_cfg_6 = {**base_cfg["states"], "scheme": "6_state"}
+    st_panel_6 = assign_states(panel, st_cfg_6)
+    adv_feat_6 = build_advanced_feature_panel(cleaned, st_panel_6, {**base_cfg, "states": st_cfg_6}, horizons=(1, 3))
+    deep_feat_6 = build_deepening_feature_panel(cleaned, adv_feat_6, market_daily, {**base_cfg, "states": st_cfg_6})
+    yearly_6, kitagawa_6 = analyze_s2_yearly_drift(deep_feat_6, id_col="entity_id", n_bootstrap=50, seed=42)
+    assert len(yearly_6) == len(yearly_df)
+    assert len(kitagawa_6[kitagawa_6["stratum"] == "合计(TOTAL)"]) == 4
+
 

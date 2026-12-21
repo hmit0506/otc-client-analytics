@@ -19,6 +19,7 @@ import pandas as pd
 from otc_client_analytics.config import (
     CONFIGS_DIR,
     INTERIM_DATA_DIR,
+    PROCESSED_DATA_DIR,
     PROJECT_ROOT,
     load_yaml_config,
 )
@@ -88,7 +89,12 @@ def _prepare_deepening_panel(
     state_order = get_state_order(st_cfg["scheme"])
     horizons = tuple(int(h) for h in tgt_cfg["horizons_months"])
 
-    cleaned = clean_raw_dataset(output_dir=INTERIM_DATA_DIR / "cleaned")
+    clean_out = (
+        INTERIM_DATA_DIR / "cleaned"
+        if processed_dir.resolve() == PROCESSED_DATA_DIR.resolve()
+        else None
+    )
+    cleaned = clean_raw_dataset(output_dir=clean_out)
     market_daily = load_raw_csv("market_daily")
     behavior_panel = build_monthly_behavior_panel(
         cleaned,
@@ -165,7 +171,10 @@ def run_deepening_prep(config_path: Path | str = DEFAULT_DEEPENING_CONFIG) -> di
     return summary
 
 
-def run_deepening_compare(config_path: Path | str = DEFAULT_DEEPENING_CONFIG) -> dict[str, Any]:
+def run_deepening_compare(
+    config_path: Path | str = DEFAULT_DEEPENING_CONFIG,
+    reuse_prepared_panel: bool = False,
+) -> dict[str, Any]:
     """阶段 B：外生协变量模型对比（M2/M3 vs M4/M5）、前向增量对照（M2+单块）与留一剔除式消融（M4-单块）。"""
     deep_cfg = load_yaml_config(config_path)
     adv_cfg = load_yaml_config(deep_cfg["advanced_config"])
@@ -181,7 +190,13 @@ def run_deepening_compare(config_path: Path | str = DEFAULT_DEEPENING_CONFIG) ->
     processed_dir = _resolve_dir(out_cfg["processed_dir"])
     tables_dir = _resolve_dir(out_cfg["tables_dir"])
 
-    deep_panel, _, _, state_order, id_col = _prepare_deepening_panel(deep_cfg, adv_cfg, base_cfg)
+    panel_path = processed_dir / "client_monthly_deepening_features.csv"
+    if reuse_prepared_panel and panel_path.exists():
+        deep_panel = pd.read_csv(panel_path)
+        state_order = get_state_order(base_cfg["states"]["scheme"])
+        id_col = "entity_id" if base_cfg["data"]["entity_level"] == "account" else "manager_id"
+    else:
+        deep_panel, _, _, state_order, id_col = _prepare_deepening_panel(deep_cfg, adv_cfg, base_cfg)
 
     endo_blocks: dict[str, list[str]] = adv_cfg["feature_blocks"]
     exo_blocks: dict[str, list[str]] = deep_cfg["exogenous_feature_blocks"]
@@ -283,7 +298,14 @@ def run_deepening_compare(config_path: Path | str = DEFAULT_DEEPENING_CONFIG) ->
             )
             res_by_model[m_name] = res
             oof_by_model[m_name] = res["oof_predictions"]
-            res["oof_predictions"].to_csv(processed_dir / f"oof_{m_name}_{h}m.csv", index=False)
+            # 若同目录已有进阶版对应的同名纯内生 OOF，则避免冗余写出重复文件；独立临时目录仍完整写出
+            alias_map = {
+                "M2_endogenous_logit": f"oof_M2_behavioral_logit_{h}m.csv",
+                "M3_endogenous_gbdt": f"oof_M3_gbdt_calibrated_{h}m.csv",
+            }
+            alias_file = alias_map.get(m_name)
+            if alias_file is None or not (processed_dir / alias_file).exists():
+                res["oof_predictions"].to_csv(processed_dir / f"oof_{m_name}_{h}m.csv", index=False)
             fold_frames.append(res["by_fold"])
 
         oof_m2 = oof_by_model["M2_endogenous_logit"]
@@ -684,7 +706,12 @@ def run_deepening_rollover(config_path: Path | str = DEFAULT_DEEPENING_CONFIG) -
     seed = int(val_cfg["bootstrap_seed"])
     ci_level = float(val_cfg["ci_level"])
 
-    cleaned = clean_raw_dataset(output_dir=INTERIM_DATA_DIR / "cleaned")
+    clean_out = (
+        INTERIM_DATA_DIR / "cleaned"
+        if processed_dir.resolve() == PROCESSED_DATA_DIR.resolve()
+        else None
+    )
+    cleaned = clean_raw_dataset(output_dir=clean_out)
     market_daily = load_raw_csv("market_daily")
 
     # 1) 合约了结事件续作宽表与两张分层汇总表
@@ -918,7 +945,7 @@ def main() -> None:
         run_deepening_plot(args.config)
     elif args.stage == "full":
         run_deepening_prep(args.config)
-        run_deepening_compare(args.config)
+        run_deepening_compare(args.config, reuse_prepared_panel=True)
         run_deepening_rollover(args.config)
         run_deepening_plot(args.config)
 

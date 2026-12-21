@@ -8,10 +8,12 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import yaml
 
 from otc_client_analytics.config import (
     DEFAULT_BASELINE_CONFIG,
     INTERIM_DATA_DIR,
+    PROCESSED_DATA_DIR,
     PROJECT_ROOT,
     load_yaml_config,
 )
@@ -49,9 +51,43 @@ def _resolve_dir(path_str: str) -> Path:
     return p if p.is_absolute() else (PROJECT_ROOT / p)
 
 
-def run_baseline_pipeline(config_path: Path | str = DEFAULT_BASELINE_CONFIG) -> dict[str, Any]:
+def _apply_cli_overrides(
+    cfg: dict[str, Any],
+    overrides: list[str] | None = None,
+    output_dir: Path | None = None,
+) -> dict[str, Any]:
+    """将命令行 --set section.key=value 与 --output-dir 覆盖应用到配置副本（不改原 YAML）。"""
+    for item in overrides or []:
+        if "=" not in item:
+            raise ValueError(f"--set 参数格式必须为 section.key=value，收到: {item!r}")
+        key_path, raw_val = item.split("=", 1)
+        keys = [k.strip() for k in key_path.split(".") if k.strip()]
+        if not keys:
+            raise ValueError(f"--set 键名不能为空: {item!r}")
+        cur: Any = cfg
+        for k in keys[:-1]:
+            if not isinstance(cur, dict) or k not in cur:
+                raise KeyError(f"配置中不存在路径 {key_path!r}（卡在 {k!r}）")
+            cur = cur[k]
+        if not isinstance(cur, dict) or keys[-1] not in cur:
+            raise KeyError(f"配置中不存在参数 {key_path!r}")
+        cur[keys[-1]] = yaml.safe_load(raw_val)
+
+    if output_dir is not None:
+        base_out = output_dir if output_dir.is_absolute() else (PROJECT_ROOT / output_dir)
+        cfg["outputs"]["processed_dir"] = str(base_out / "processed")
+        cfg["outputs"]["tables_dir"] = str(base_out / "tables")
+        cfg["outputs"]["figures_dir"] = str(base_out / "figures")
+    return cfg
+
+
+def run_baseline_pipeline(
+    config_path: Path | str = DEFAULT_BASELINE_CONFIG,
+    overrides: list[str] | None = None,
+    output_dir: Path | None = None,
+) -> dict[str, Any]:
     """从原始只读数据一键运行基础版全流程（清洗 → 状态面板 → 分布/停留/迁移/CI → 敏感性/诊断 → 图表）。"""
-    cfg = load_yaml_config(config_path)
+    cfg = _apply_cli_overrides(load_yaml_config(config_path), overrides=overrides, output_dir=output_dir)
     data_cfg = cfg["data"]
     st_cfg = cfg["states"]
     tr_cfg = cfg["transitions"]
@@ -68,8 +104,13 @@ def run_baseline_pipeline(config_path: Path | str = DEFAULT_BASELINE_CONFIG) -> 
     id_col = "entity_id" if entity_level == "account" else "manager_id"
     state_order = get_state_order(st_cfg["scheme"])
 
-    # 1) 从原始只读数据生成独立清洗副本
-    cleaned = clean_raw_dataset(output_dir=INTERIM_DATA_DIR / "cleaned")
+    # 1) 从原始只读数据生成独立清洗副本（若输出已重定向到临时目录，则仅在内存清洗不改写仓库目录）
+    clean_out = (
+        INTERIM_DATA_DIR / "cleaned"
+        if processed_dir.resolve() == PROCESSED_DATA_DIR.resolve()
+        else None
+    )
+    cleaned = clean_raw_dataset(output_dir=clean_out)
 
     # 2) 构建客观月度行为面板并分配互斥完备的客户状态
     behavior_panel = build_monthly_behavior_panel(
@@ -192,13 +233,26 @@ def run_baseline_pipeline(config_path: Path | str = DEFAULT_BASELINE_CONFIG) -> 
 
     run_meta: dict[str, Any] = {
         "config_name": cfg.get("name"),
+        "scheme": st_cfg["scheme"],
         "entity_level": entity_level,
+        "fx_mode": data_cfg["fx_mode"],
+        "active_window_months": int(st_cfg["active_window_months"]),
+        "dormant_max_months": int(st_cfg["dormant_max_months"]),
+        "include_reconstructed_orphans": bool(data_cfg["include_reconstructed_orphans"]),
         "entities": int(state_panel[id_col].nunique()),
         "entity_months": len(state_panel),
         "total_spells": len(spells),
         "incident_spells": int((~spells["is_left_censored"]).sum()),
         "left_censored_spells": int(spells["is_left_censored"].sum()),
         "latest_ym": str(state_panel["ym"].max()),
+        "latest_state_shares_pct": {
+            str(r.state): round(float(r.latest_share_pct), 2)
+            for r in dist_full.itertuples(index=False)
+        },
+        "km_median_months": {
+            str(r.state): (None if pd.isna(r.km_median_m) else float(r.km_median_m))
+            for r in sojourn_summary.itertuples(index=False)
+        },
         "selected_cases": cases,
     }
     with open(processed_dir / "baseline_run_summary.json", "w", encoding="utf-8") as f:
@@ -215,8 +269,26 @@ def main() -> None:
         default=DEFAULT_BASELINE_CONFIG,
         help="口径配置文件路径（默认 configs/baseline.yaml）",
     )
+    parser.add_argument(
+        "--set",
+        dest="overrides",
+        action="append",
+        default=[],
+        metavar="SECTION.KEY=VALUE",
+        help="临时覆盖单个口径参数（可重复传入，例如 --set states.dormant_max_months=12 --set data.entity_level=manager）",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="将全部输出重定向至独立目录（自动生成 processed/tables/figures 子目录，不覆盖主仓库结果）",
+    )
     args = parser.parse_args()
-    meta = run_baseline_pipeline(config_path=args.config)
+    meta = run_baseline_pipeline(
+        config_path=args.config,
+        overrides=args.overrides,
+        output_dir=args.output_dir,
+    )
     print("基础版全流程执行完毕：")
     print(json.dumps(meta, ensure_ascii=False, indent=2))
 

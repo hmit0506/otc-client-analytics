@@ -19,6 +19,7 @@ import pandas as pd
 from otc_client_analytics.config import (
     CONFIGS_DIR,
     INTERIM_DATA_DIR,
+    PROCESSED_DATA_DIR,
     PROJECT_ROOT,
     load_yaml_config,
 )
@@ -84,7 +85,12 @@ def _prepare_feature_panel(
     state_order = get_state_order(st_cfg["scheme"])
     horizons = tuple(int(h) for h in tgt_cfg["horizons_months"])
 
-    cleaned = clean_raw_dataset(output_dir=INTERIM_DATA_DIR / "cleaned")
+    clean_out = (
+        INTERIM_DATA_DIR / "cleaned"
+        if processed_dir.resolve() == PROCESSED_DATA_DIR.resolve()
+        else None
+    )
+    cleaned = clean_raw_dataset(output_dir=clean_out)
     behavior_panel = build_monthly_behavior_panel(
         cleaned,
         entity_level=entity_level,

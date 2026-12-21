@@ -198,7 +198,7 @@ def plot_state_distribution_over_time(
     axes[0].axvspan(dates.iloc[0], ramp_end, color="#FFFFFF", alpha=0.14)
     axes[0].text(
         pd.Timestamp("2022-03-25"),
-        252,
+        float(totals.max()) * 0.95,
         "期初冷启动\n(2022-01~06)",
         ha="center",
         va="top",
@@ -389,8 +389,16 @@ def plot_sojourn_km_curves(
 
     ax.axhline(50.0, color="#94A3B8", linestyle=":", linewidth=1.2, label="50% 留存参考线（中位停留时间）")
 
-    # 关键形态机理旁注（明确区分 [规则] 与 [行为]）
-    if "S1_活跃交易" in state_order:
+    n_left_total = int(sojourn_summary_df["left_censored_prevalent_spells"].sum())
+    n_inc_total = int(sojourn_summary_df["incident_spells_total"].sum())
+    is_default_5state_6m = (
+        "S1_活跃交易" in state_order
+        and n_left_total == 157
+        and n_inc_total == 1129
+    )
+
+    # 关键形态机理旁注（明确区分 [规则] 与 [行为]；仅在默认 5 状态 6 月口径下展示定制数值标注）
+    if is_default_5state_6m:
         ax.annotate(
             "[规则] S1 前2月锁定100%\n[行为] t=3 脉冲试单客洗出(-23%)",
             xy=(3.0, 77.0),
@@ -401,7 +409,6 @@ def plot_sojourn_km_curves(
             bbox={"boxstyle": "round,pad=0.25", "facecolor": "#EFF6FF", "edgecolor": "#93C5FD", "alpha": 0.92},
             arrowprops={"arrowstyle": "->", "color": "#1D4ED8", "lw": 1.1},
         )
-    if "S2_存续观望" in state_order:
         ax.annotate(
             "[行为] S2 t=1/3 撞3M/6M主力到期潮\n中位仅3月，去向 S1/S3 五五开",
             xy=(3.0, 38.1),
@@ -412,7 +419,6 @@ def plot_sojourn_km_curves(
             bbox={"boxstyle": "round,pad=0.24", "facecolor": "#FFFBEB", "edgecolor": "#FCD34D", "alpha": 0.93},
             arrowprops={"arrowstyle": "->", "color": "#D97706", "lw": 1.1},
         )
-    if "S3_短期休眠" in state_order:
         ax.annotate(
             "[规则] S3 满6月上限转S4\n(留0.9%系2户2026-09右删失)",
             xy=(6.0, 10.5),
@@ -423,7 +429,6 @@ def plot_sojourn_km_curves(
             bbox={"boxstyle": "round,pad=0.24", "facecolor": "#FFF7ED", "edgecolor": "#FDBA74", "alpha": 0.93},
             arrowprops={"arrowstyle": "->", "color": "#EA580C", "lw": 1.1},
         )
-    if "S4_深度沉睡" in state_order:
         ax.annotate(
             "[行为] S4 空仓超1年后趋平\n(t≥13月回流<0.8%，高度不可逆)",
             xy=(22.0, 79.0),
@@ -449,10 +454,18 @@ def plot_sojourn_km_curves(
         fontsize=8.4,
     )
 
+    km_footer = (
+        f"说明：严格剔除 2022-01 期初 {n_left_total:,} 个起点未知的左删失片段，仅基于 {n_inc_total:,} 个新进入片段估计，截至 2026-09 仍未离开者按右删失处理；\n"
+        + (
+            "S3 在 t=1 跌 9.6% 系正常资金 1 月衔接回流，t=2~5 自主回流骤平，t=6 垂直掉落系 6 个月定义上限（2 户在 2026-09 恰满 6 月右删失故末值为 0.9%）。"
+            if is_default_5state_6m
+            else "短期休眠状态在达到配置上限月数时按规则转入深度沉睡，故其末端陡降反映定义边界而非自然回流。"
+        )
+    )
     fig.text(
         0.5,
         -0.04,
-        "说明：严格剔除 2022-01 期初 157 个起点未知的左删失片段，仅基于 1,129 个新进入片段估计，截至 2026-09 仍未离开者按右删失处理；\nS3 在 t=1 跌 9.6% 系正常资金 1 月衔接回流，t=2~5 自主回流骤平，t=6 垂直掉落系 6 个月定义上限（2 户在 2026-09 恰满 6 月右删失故末值为 0.9%）。",
+        km_footer,
         ha="center",
         fontsize=8.3,
         color="#475569",

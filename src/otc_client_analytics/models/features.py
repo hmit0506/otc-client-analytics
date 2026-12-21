@@ -296,18 +296,19 @@ def build_advanced_feature_panel(
     df["is_left_censored_spell"] = left_cens_flags
     df["months_since_last_new_trade_filled"] = df["months_since_last_new_trade"].fillna(99.0)
     df["s3_approaching_cap"] = (
-        (df["state"] == "S3_短期休眠") & (df["zero_position_streak_months"] >= dormant_max)
+        df["state"].isin(("S3_短期休眠", "S4_短期休眠")) & (df["zero_position_streak_months"] >= dormant_max)
     ).astype(int)
 
-    # S1 滚动窗即将到期指示器：最近 (active_win - 1) 个月零新开仓，若下月再无新单将必离 S1
+    # S1 滚动窗即将到期指示器：最近 (active_win - 1) 个月零新开仓，若下月再无新单将必离活跃状态
+    active_states = ("S1_活跃交易", "S1_高频活跃", "S2_常规活跃")
     grp = df.groupby(id_col, sort=False)
     if active_win >= 2:
         recent_sub = grp["new_trade_count_1m"].transform(
             lambda s: s.rolling(active_win - 1, min_periods=1).sum()
         )
-        df["s1_expiring_window"] = ((df["state"] == "S1_活跃交易") & (recent_sub == 0)).astype(int)
+        df["s1_expiring_window"] = (df["state"].isin(active_states) & (recent_sub == 0)).astype(int)
     else:
-        df["s1_expiring_window"] = (df["state"] == "S1_活跃交易").astype(int)
+        df["s1_expiring_window"] = df["state"].isin(active_states).astype(int)
 
     # 2) Block 2 + Block 4 部分: 未来合约到期排期与敲入本金占比
     mat_df = _compute_live_maturity_and_ki_features(
