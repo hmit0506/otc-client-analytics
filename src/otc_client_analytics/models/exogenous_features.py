@@ -27,7 +27,7 @@ def _compute_client_profile_features(
     panel_keys: pd.DataFrame,
     id_col: str,
 ) -> pd.DataFrame:
-    """块 6：客户静态画像与时点管理人开户结构（8 维；严格隔离所有 *_snapshot_20260930 字段）。"""
+    """特征组 6：客户静态画像与时点管理人开户结构（8 维；严格隔离所有 *_snapshot_20260930 字段）。"""
     acc = cleaned.accounts_clean.copy()
     forbidden = [c for c in acc.columns if "snapshot" in c or "business_permission" in c]
     acc = acc.drop(columns=forbidden, errors="ignore")
@@ -111,7 +111,7 @@ def _compute_rating_and_aum_features(
     panel_keys: pd.DataFrame,
     id_col: str,
 ) -> pd.DataFrame:
-    """块 7：历史时点评级变动与季末 AUM 信号（10 维；严格区分 NaN 缺失与 0.0 规模归零）。"""
+    """特征组 7：历史时点评级变动与季末 AUM 信号（10 维；严格区分 NaN 缺失与 0.0 规模归零）。"""
     rh = cleaned.rating_history_clean.copy()
     rh[id_col] = rh[id_col].astype("string")
     rh["effective_date"] = pd.to_datetime(rh["effective_date"])
@@ -314,7 +314,7 @@ def _compute_client_market_exposure_features(
     fx_mode: str,
     include_reconstructed_orphans: bool,
 ) -> pd.DataFrame:
-    """块 8：全市场与客户专属标的敞口加权市场环境特征（10 维，100% 因果零泄露）。"""
+    """特征组 8：全市场与客户专属标的敞口加权市场环境特征（10 维，100% 因果零泄露）。"""
     ym_labels = sorted(panel_keys["ym"].astype(str).unique().tolist())
     mkt_m = _compute_monthly_market_indicators(market_daily, ym_labels).set_index("ym")
 

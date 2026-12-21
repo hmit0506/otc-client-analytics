@@ -7,7 +7,7 @@ baseline_config: "configs/baseline.yaml"
 advanced_config: "configs/advanced.yaml"
 
 exogenous_feature_blocks:
-  # 块 6：客户静态画像与时点管理人结构（8 维；严禁使用 *_snapshot_20260930 字段）
+  # 特征组 6：客户静态画像与时点管理人开户结构（8 维；严禁使用 *_snapshot_20260930 字段）
   client_profile:
     - "is_private_fund"
     - "is_qfii_offshore"
@@ -18,7 +18,7 @@ exogenous_feature_blocks:
     - "is_tier1_financial_hub"
     - "manager_open_accounts_t"
 
-  # 块 7：历史时点评级变动原因与季末 AUM 信号（10 维；严格区分 NaN 缺失与 0.0 规模归零）
+  # 特征组 7：历史时点评级变动原因与季末 AUM 信号（10 维；严格区分 NaN 缺失与 0.0 规模归零）
   rating_and_aum:
     - "rating_score_t"
     - "rating_change_6m"
@@ -31,7 +31,7 @@ exogenous_feature_blocks:
     - "log_aum_yi_filled"
     - "aum_qoq_log_change"
 
-  # 块 8：外部市场行情、实现波动/12M 回撤与客户专属标的敞口环境（10 维）
+  # 特征组 8：外部市场行情、实现波动/12M 回撤与客户专属标的敞口环境（10 维）
   market_regime:
     - "mkt_eq_ret_1m"
     - "mkt_eq_ret_3m"
