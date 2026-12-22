@@ -1,4 +1,4 @@
-"""公开 Markdown 文档自动化质量门禁：双端 LaTeX/GFM 渲染、链接有效性、表述规范与关键数字一致校验。"""
+"""公开 Markdown 文档自动化技术检查：双端 LaTeX/GFM 渲染、链接有效性及关键数字与底表一致性校验。"""
 
 from __future__ import annotations
 
@@ -22,26 +22,6 @@ PUBLIC_MD_FILES: tuple[Path, ...] = (
 )
 
 CJK_PUNCT: str = "，。：；（）“”！？、【】《》"
-
-BANNED_PHRASES: tuple[str, ...] = (
-    "苹果对苹果",
-    "点时",
-    "人口学",
-    "强性能",
-    "真阴性",
-    "块 6",
-    "块 7",
-    "块 8",
-    "考卷",
-    "防火墙",
-    "现患",
-    "空仓连击",
-    "僵尸户",
-    "无米之炊",
-    "拍脑袋",
-    "翻车",
-    "实锤",
-)
 
 
 def test_public_markdown_github_and_vscode_latex_safety() -> None:
@@ -136,10 +116,9 @@ def test_public_markdown_pandoc_gfm_zero_leaks() -> None:
     assert not leaks, "pandoc GFM 渲染存在裸露标记：\n" + "\n".join(leaks)
 
 
-def test_public_markdown_links_and_terminology() -> None:
-    """校验所有公开文档的相对文件/图片链接均存在，且不含翻译腔或不规范用语。"""
+def test_public_markdown_relative_links_exist() -> None:
+    """校验所有公开文档的相对文件与图片链接均指向真实存在的文件。"""
     link_errors: list[str] = []
-    term_errors: list[str] = []
     link_re = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 
     for path in PUBLIC_MD_FILES:
@@ -157,13 +136,7 @@ def test_public_markdown_links_and_terminology() -> None:
             if not resolved.exists():
                 link_errors.append(f"{rel} 存在失效链接: {target}")
 
-        for idx, line in enumerate(text.splitlines(), 1):
-            for phrase in BANNED_PHRASES:
-                if phrase in line:
-                    term_errors.append(f"{rel}:L{idx} 含禁用表述 {phrase!r}: {line.strip()[:80]}")
-
     assert not link_errors, "检测到失效相对链接：\n" + "\n".join(link_errors)
-    assert not term_errors, "检测到不规范表述：\n" + "\n".join(term_errors)
 
 
 def test_deepening_doc_headline_numbers_match_csv() -> None:

@@ -145,7 +145,7 @@ python scripts/run_deepening.py --config configs/deepening.yaml --stage full
 
 ### 4.3 配置驱动的口径扩展
 
-核心口径与建模参数均声明于 `configs/` 目录下的 YAML 配置文件中（例如实体合并粒度 `entity_level`、状态方案 `scheme`、沉睡阈值 `dormant_max_months`、汇率估值口径 `fx_mode` 与孤立事件处理开关 `include_reconstructed_orphans`）。修改配置副本并通过 `--config` 传入对应脚本，即可在相同流水线下复现替代口径结果；基础版脚本还支持命令行临时覆盖参数并重定向输出目录，无需改动主仓库配置：
+核心口径与建模参数均配置于 `configs/` 目录下的 YAML 文件中（例如实体合并粒度 `entity_level`、状态方案 `scheme`、沉睡阈值 `dormant_max_months`、汇率估值口径 `fx_mode` 与孤立事件处理开关 `include_reconstructed_orphans`）。修改配置副本并通过 `--config` 传入对应脚本，即可在相同流水线下复现替代口径结果；基础版脚本还支持命令行临时覆盖参数并重定向输出目录，无需改动主仓库配置：
 
 ```bash
 # 示例：临时将休眠上限改为 12 个月，并将全部输出写入独立目录
