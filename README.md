@@ -13,9 +13,9 @@
 3. **驱动与预警信号**：合约到期结构、敲入与平仓压力、客户属性及市场环境变化能否解释或提前提示账户转为空仓或恢复活跃？
 
 本项目已全部完结，按三阶段递进构建并形成正式终期研究报告：
-- **基础版（已完成）**：完成全量原始数据审计（识别并处理 DQ-01 ～ DQ-09）与独立标准化清洗（10,607 笔合约余额 100% 核对一致）；确立 5 类状态判定规则，输出状态分布、Kaplan-Meier 状态停留时长（严格区分左删失与右删失）、多期迁移矩阵、实体账户级 Cluster Bootstrap 95% 置信区间及 6 组口径敏感性分析。
-- **进阶版（已完成）**：基于 34 个严格按历史时点构造的内部业务与合约到期排期特征，在 5 折扩展窗口滚动时间切分（27 个样本外月，6,416 个账户月观测）上对比四级模型（M0 静态马尔可夫 → M1 状态持续时间基准 → M2 按起点分层的 L2 多项逻辑回归 → M3 校准 HistGBDT）并开展特征组前向增量检验，实现 3 个月转为空仓提前预警（M2 AUROC `0.9015`，Top-20% 捕获 `75.29%` 转为空仓事件）。
-- **深化版（已完成）**：在不引入未来信息的前提下新增 28 个客户与市场特征（客户基本画像、历史时点评级变动原因、季末 AUM 严格区分 `NaN` 与 `0.0`，以及外部市场与客户专属标的回撤），在相同 5 折滚动验证基准上并列开展前向增量对照与留一剔除式消融，显著改善空仓恢复活跃排序（M5 3 个月恢复活跃 PR-AUC 由 `0.0711` 提升至 `0.1597`、AUROC `0.7974`、Top-20% 捕获 `61.54%`、Lift `3.08x`）；同步完成 7,691 笔了结合约 30/60/90 天再开仓机制分层与 2025–2026 年 `S2` 退出率上升的 Kitagawa 结构分解。
+- **基础版（已完成）**：完成全量原始数据审计（识别并处理 DQ-01 至 DQ-09）与独立标准化清洗（10,607 笔合约余额 100% 核对一致）；确立五类账户状态判定规则，输出状态分布、Kaplan-Meier 状态停留时长（严格区分左删失与右删失）、多期迁移矩阵、实体账户级 Cluster Bootstrap 95% 置信区间及五组替代口径敏感性分析。
+- **进阶版（已完成）**：基于 34 项严格按历史时点构造的内部特征（7 项状态持续时间特征 + 27 项内部业务特征），在 5 折扩展窗口滚动时间切分（27 个样本外月，6,416 个账户月观测）上对比四组模型（M0 静态马尔可夫 → M1 状态持续时间基准 → M2 按当前状态分层的 L2 逻辑回归 → M3 校准 HistGBDT）并开展特征组逐组加入检验，实现 3 个月转为空仓提前预警（M2 AUROC `0.9015`，Top-20% 捕获 `75.29%`，为随机排序的 `3.76` 倍）。
+- **深化版（已完成）**：在不引入未来信息的前提下新增 28 项客户与市场特征（客户基本画像、历史时点评级变动与季末 AUM 精确区分窗口外、`NaN` 缺失与 `0.0` 归零，以及市场环境与持仓标的行情），在相同 5 折滚动验证基准上并行开展逐组加入与逐组剔除双检验，明显改善空仓恢复活跃排序（M5 3 个月恢复活跃 PR-AUC 由 `0.0711` 升至 `0.1597`、AUROC `0.7974`、Top-20% 捕获 `61.54%`、Lift `3.08x`）；同步完成 7,691 笔正常到期或敲出合约的 30/60/90 天再开仓规律分层与 2025 至 2026 年 `S2` 退出率上升的 Kitagawa 结构分解。
 - **终期交付（已定稿）**：输出严格 10 页正式终期研究报告 [OTC_Client_State_Transition_Final_Report.pdf](reports/OTC_Client_State_Transition_Final_Report.pdf)（含可独立编译的 XeLaTeX 源码 [final_report.tex](reports/final_report.tex) 与配套图集 `reports/report_figures/`），涵盖 6 户样本外匿名时间线案例及截至 `2026-09-30` 截面的三类重点关注账户名单（17 户/21.82 亿元 S1/S2 优先维护、7 户有望恢复活跃空仓跟进、66 户零 AUM 深度沉睡低频跟进）。
 
 > 说明：本仓库所含数据集为脱敏模拟数据，仅用于量化方法研究与工程示例，不对应任何真实客户、机构或交易。
@@ -32,41 +32,41 @@ OTC_Client_Analytics/
 ├── requirements.txt               # 运行依赖清单
 ├── .gitignore                     # Git 忽略规则
 ├── configs/
-│   ├── baseline.yaml              # 基础版口径与参数配置
-│   ├── advanced.yaml              # 进阶版预测目标、滚动切分、指标与特征配置
-│   └── deepening.yaml             # 深化版外生特征块、增量/消融实验与续作分析配置
+│   ├── baseline.yaml              # 基础阶段口径与参数配置
+│   ├── advanced.yaml              # 进阶阶段预测目标、滚动切分、指标与内部特征配置
+│   └── deepening.yaml             # 深化阶段客户与市场特征、双检验与再开仓分析配置
 ├── data/
 │   ├── raw/                       # 原始模拟数据与《数据说明.xlsx》（只读）
 │   ├── interim/
 │   │   ├── audit/                 # 原始数据全量审计附表与异常明细
 │   │   └── cleaned/               # 独立标准化清洗副本与客观月度行为面板
-│   └── processed/                 # 状态面板、34/62 维特征宽表、OOF 预测、续作事件表与案例索引
+│   └── processed/                 # 状态面板、34/62 项特征宽表、样本外预测、再开仓事件表与案例索引
 ├── src/
 │   └── otc_client_analytics/      # 核心可复用 Python 包
 │       ├── config.py              # 路径与 YAML 配置加载
 │       ├── data/                  # 数据加载、审计、标准化清洗与月度行为面板
-│       ├── states/                # 客户状态定义、分布、KM 停留时间与迁移矩阵
-│       ├── models/                # 因果内生/外生特征、滚动评估、M0-M5 模型与续作/Kitagawa 归因
-│       ├── validation/            # Cluster Bootstrap 置信区间、敏感性与边界诊断
-│       └── visualization/         # 基础版、进阶版与深化版高可解释性图表及匿名客户轨迹
+│       ├── states/                # 账户状态定义、分布、KM 停留时长与迁移矩阵
+│       ├── models/                # 内部/外部特征构造、滚动评估、M0-M5 模型与再开仓/Kitagawa 分解
+│       ├── validation/            # 客户层面自助法置信区间、敏感性与静态假设诊断
+│       └── visualization/         # 基础、进阶与深化阶段图表及模拟账户轨迹
 ├── scripts/
 │   ├── run_data_audit.py          # 全量数据审计入口
 │   ├── run_cleaning.py            # 独立清洗副本生成入口
-│   ├── run_baseline.py            # 基础版端到端复现入口
-│   ├── run_advanced.py            # 进阶版特征、四级嵌套对比、前向增量对照与出图入口
-│   └── run_deepening.py           # 深化版外生特征、M4/M5 对比、增量/消融实验、续作归因与出图入口
+│   ├── run_baseline.py            # 基础阶段端到端复现入口
+│   ├── run_advanced.py            # 进阶阶段内部特征、M0-M3 对比、逐组加入检验与出图入口
+│   └── run_deepening.py           # 深化阶段 62 项特征、M4/M5 对比、双检验、再开仓分解与出图入口
 ├── tests/                         # 余额核对、6 表未来截断防泄露、文档渲染与流水线回归测试
 ├── docs/
-│   ├── data_audit_log.md          # 数据质量审计与异常治理报告（DQ-01 ～ DQ-09）
-│   ├── methodology_baseline.md    # 基础版口径说明、统计方法与实证结果
-│   ├── methodology_advanced.md    # 进阶版预测框架、对比验证与案例解读
-│   └── methodology_deepening.md   # 深化版外生驱动、增量/消融检验、续作机制与 S2 归因报告
+│   ├── data_audit_log.md          # 一、数据结构、质量审计与清洗说明（DQ-01 至 DQ-09）
+│   ├── methodology_baseline.md    # 二、基础阶段面板构造、状态口径与实证分析
+│   ├── methodology_advanced.md    # 三、进阶阶段内部特征、滚动验证与模型对比
+│   └── methodology_deepening.md   # 四、深化阶段客户与市场特征、合约再开仓与结构分解
 └── reports/                       # 终期研究报告与导出产物
     ├── final_report.tex           # 10 页终期研究报告 XeLaTeX 源文件
     ├── OTC_Client_State_Transition_Final_Report.pdf  # 终期研究报告定稿 PDF（10 页）
-    ├── report_figures/            # 终期研究报告配套高分辨率图集（fig1～fig8）
-    ├── figures/                   # 流水线导出图表（基础版 fig00～fig05，进阶版 fig06～fig09，深化版 fig10～fig13）
-    └── tables/                    # 导出统计、前向增量对照、留一消融、再开仓与归因表
+    ├── report_figures/            # 终期研究报告配套高分辨率图集（fig1 至 fig8）
+    ├── figures/                   # 流水线导出图表（基础 fig00-fig05，进阶 fig06-fig09，深化 fig10-fig13）
+    └── tables/                    # 导出统计、特征组检验、再开仓与 Kitagawa 分解表
 ```
 
 ### 原始数据清单（`data/raw/`，只读）
@@ -137,13 +137,13 @@ python scripts/run_data_audit.py
 # 2. 生成独立标准化清洗数据副本（输出至 data/interim/cleaned/）
 python scripts/run_cleaning.py
 
-# 3. 运行基础版全流程：状态面板、分布、KM 停留时间、迁移矩阵、Cluster Bootstrap CI、敏感性与图表
+# 3. 运行基础阶段全流程：状态面板、分布、KM 停留时长、迁移矩阵、自助法置信区间、敏感性与图表
 python scripts/run_baseline.py --config configs/baseline.yaml
 
-# 4. 运行进阶版全流程：34 个历史因果特征、5 折滚动验证、M0-M3 对比、显著性检验与图表
+# 4. 运行进阶阶段全流程：34 项内部特征、5 折滚动验证、M0-M3 对比、显著性检验与图表
 python scripts/run_advanced.py --config configs/advanced.yaml --stage full
 
-# 5. 运行深化版全流程：28 维外生特征、M4/M5 对比、前向增量/留一消融、再开仓机制与 S2 归因及图表
+# 5. 运行深化阶段全流程：28 项客户与市场特征、M4/M5 对比、逐组加入/剔除双检验、再开仓与 S2 结构分解及图表
 python scripts/run_deepening.py --config configs/deepening.yaml --stage full
 
 # 6. （可选）从源码重新编译 10 页终期研究报告（需本机安装 XeLaTeX 与中文字体）
