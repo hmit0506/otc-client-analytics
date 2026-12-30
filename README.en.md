@@ -12,10 +12,11 @@ This repository provides a fully reproducible Python quantitative analytics fram
 2. **Transition Dynamics**: How do clients transition over 1-, 3-, and 6-month horizons, and what is the statistical uncertainty around transition probabilities?
 3. **Drivers & Early Warning Signals**: Do contract maturity schedules, knock-in/unwind stress, client attributes, and market regimes explain or provide early warning of client downgrade and reactivation?
 
-The framework is structured in three progressive stages:
+The project is complete, structured in three progressive modeling stages culminating in a standalone final research report:
 - **Baseline (Completed)**: End-to-end raw data quality audit (DQ-01 to DQ-09) and standalone standardized cleaning (100% notional and status reconciliation across 10,607 contracts); 5-state lifecycle taxonomy, state distributions, Kaplan-Meier sojourn times (with strict isolation of left-censored and right-censored spells), multi-horizon transition matrices, entity-level Cluster Bootstrap 95% CIs, and a 6-scenario sensitivity suite.
-- **Advanced (Completed)**: 34 zero-leakage endogenous behavioral and maturity-schedule features evaluated across 5 expanding-window walk-forward folds (27 out-of-sample months), benchmarking four nested models (`M0` static Markov → `M1` semi-Markov rule clock → `M2` origin-conditioned L2 multinomial logistic regression → `M3` temperature-calibrated HistGBDT) alongside forward incremental feature-block comparisons, achieving 3-month downgrade early warning (AUROC `0.9015`, Top-20% capture `75.29%`).
-- **Deepening (Completed)**: Adds 28 strictly causal exogenous features (client profile, point-in-time rating change reasons, quarterly AUM strictly separating `NaN` vs `0.0`, and client-weighted market drawdown/regime), validated via both forward incremental comparison and leave-one-block-out ablation on the exact 5-fold benchmark; breaks the `S4` dormancy reactivation bottleneck (`M5` 3m reactivation PR-AUC doubled from `0.0711` to `0.1597`, Top-20% capture `61.54%`, Lift `3.08x`), alongside 30/60/90-day post-maturity/knock-out rollover stratification across 7,691 exits and exact Kitagawa decomposition of the 2025–2026 `S2` exit acceleration.
+- **Advanced (Completed)**: 34 zero-leakage internal behavioral and maturity-schedule features evaluated across 5 expanding-window walk-forward folds (27 out-of-sample months, 6,416 account-month observations), benchmarking four nested models (`M0` static Markov → `M1` state-duration baseline → `M2` origin-conditioned L2 multinomial logistic regression → `M3` temperature-calibrated HistGBDT) alongside forward incremental feature-block comparisons, achieving 3-month downgrade-to-empty early warning (`M2` AUROC `0.9015`, Top-20% capture `75.29%`).
+- **Deepening (Completed)**: Adds 28 strictly causal client and market features (client profile, point-in-time rating change reasons, quarterly AUM strictly separating `NaN` vs `0.0`, and client-weighted market drawdown/regime), validated via both forward incremental comparison and leave-one-block-out ablation on the exact 5-fold benchmark; breaks the dormant reactivation bottleneck (`M5` 3m reactivation PR-AUC doubled from `0.0711` to `0.1597`, AUROC `0.7974`, Top-20% capture `61.54%`, Lift `3.08x`), alongside 30/60/90-day post-maturity/knock-out re-opening stratification across 7,691 exits and exact Kitagawa decomposition of the 2025–2026 `S2` exit acceleration.
+- **Final Report (Completed)**: Delivers a finalized 10-page research report [OTC_Client_State_Transition_Final_Report.pdf](reports/OTC_Client_State_Transition_Final_Report.pdf) (with reproducible XeLaTeX source [final_report.tex](reports/final_report.tex) and harmonized figures in `reports/report_figures/`), including 6 anonymized out-of-sample case timelines and three actionable account lists as of `2026-09-30` (17 priority active/on-book accounts holding RMB 2.182 bn notional, 7 high-potential dormant accounts, and 66 zero-AUM deep-dormancy accounts for low-frequency follow-up).
 
 > Note: All datasets in this repository are synthetically generated for quantitative research and engineering demonstration and do not correspond to any real clients, institutions, or transactions.
 
@@ -61,7 +62,10 @@ OTC_Client_Analytics/
 │   ├── methodology_advanced.md    # Advanced zero-leakage modeling, evaluation, and case studies
 │   └── methodology_deepening.md   # Deepening exogenous drivers, dual block tests, rollover & S2 attribution
 └── reports/                       # Final research report and exported artifacts
-    ├── figures/                   # Exported figures (baseline fig00-fig05, advanced fig06-fig09, deepening fig10-fig13)
+    ├── final_report.tex           # Reproducible XeLaTeX source for the 10-page final report
+    ├── OTC_Client_State_Transition_Final_Report.pdf  # Final 10-page research report (PDF)
+    ├── report_figures/            # Harmonized high-resolution figures for the final report (fig1-fig8)
+    ├── figures/                   # Pipeline figures (baseline fig00-fig05, advanced fig06-fig09, deepening fig10-fig13)
     └── tables/                    # Exported summary, forward incremental, ablation, rollover & drift tables
 ```
 
@@ -144,6 +148,9 @@ python scripts/run_advanced.py --config configs/advanced.yaml --stage full
 # 5. Run full deepening pipeline: 28 exogenous features, M4/M5 comparison, forward incremental &
 #    leave-one-block-out ablation, post-exit rollover & S2 Kitagawa attribution, and fig10-fig13
 python scripts/run_deepening.py --config configs/deepening.yaml --stage full
+
+# 6. (Optional) Recompile the 10-page final research report from source (requires XeLaTeX + CJK fonts)
+cd reports && xelatex final_report.tex && xelatex final_report.tex
 ```
 
 ### 4.3 Configuration-Driven Specification

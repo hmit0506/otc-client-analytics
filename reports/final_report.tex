@@ -1,7 +1,7 @@
 \documentclass[a4paper,10pt,fontset=macnew]{ctexart}
 
 % ===================== 版面与字体 =====================
-\usepackage[a4paper,top=1.70cm,bottom=1.72cm,left=1.78cm,right=1.78cm,headheight=19pt]{geometry}
+\usepackage[a4paper,top=1.58cm,bottom=1.60cm,left=1.75cm,right=1.75cm,headheight=19pt]{geometry}
 \usepackage{fontspec}
 \setmainfont{Times New Roman}
 \setsansfont{Heiti SC}
@@ -18,6 +18,8 @@
 \usepackage{multirow}
 \usepackage{xcolor}
 \usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
 \usepackage{titlesec}
 \usepackage{fancyhdr}
 \usepackage{enumitem}
@@ -27,54 +29,53 @@
 \usepackage{lastpage}
 \usepackage[hidelinks]{hyperref}
 
-% ===================== 配色与研报视觉规范（正文纯白底、无彩色背景块） =====================
+% ===================== 配色与研报视觉规范 =====================
 \definecolor{NavyPrimary}{HTML}{1E3A8A}
 \definecolor{BlueAccent}{HTML}{1D4ED8}
 \definecolor{SlateText}{HTML}{1E293B}
 \definecolor{MutedGray}{HTML}{475569}
 \definecolor{BorderBlue}{HTML}{93C5FD}
 \definecolor{RuleGray}{HTML}{CBD5E1}
+\definecolor{SoftBg}{HTML}{F8FAFC}
+\definecolor{SoftRed}{HTML}{FEF2F2}
+\definecolor{DarkRed}{HTML}{B91C1C}
 
 \color{SlateText}
-\fontsize{9.5pt}{11.4pt}\selectfont
-\linespread{1.14}
+\fontsize{9.4pt}{11.3pt}\selectfont
+\linespread{1.13}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{3.2pt}
+\setlength{\parskip}{2.8pt}
 
-% 窄表格英文/代码断行辅助
 \DeclareRobustCommand{\brk}{\hskip0pt}
 \pdfstringdefDisableCommands{\def\brk#1{}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash\hyphenpenalty=10000\exhyphenpenalty=10000}p{#1}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
-% 列表与图表间距
-\setlist[itemize]{leftmargin=1.3em,itemsep=1.6pt,topsep=2.0pt,parsep=0pt}
-\setlist[enumerate]{leftmargin=1.5em,itemsep=1.8pt,topsep=2.0pt,parsep=0pt}
-\setlength{\textfloatsep}{6.5pt plus 2pt minus 2pt}
-\setlength{\floatsep}{5.5pt plus 2pt minus 2pt}
-\setlength{\intextsep}{5.5pt plus 2pt minus 2pt}
+\setlist[itemize]{leftmargin=1.25em,itemsep=1.4pt,topsep=1.6pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.45em,itemsep=1.6pt,topsep=1.6pt,parsep=0pt}
+\setlength{\textfloatsep}{5.5pt plus 2pt minus 2pt}
+\setlength{\floatsep}{4.8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{4.8pt plus 2pt minus 2pt}
 
 \captionsetup{
   font={small},
   labelfont={bf,color=NavyPrimary},
   textfont={color=SlateText},
-  skip=3.5pt,
+  skip=3.0pt,
   justification=centering
 }
 
-% 标题格式（券商研究报告风格）
 \titleformat{\section}
-  {\sffamily\bfseries\fontsize{11.3pt}{13.8pt}\selectfont\color{NavyPrimary}}
+  {\sffamily\bfseries\fontsize{11.2pt}{13.6pt}\selectfont\color{NavyPrimary}}
   {\thesection}{0.55em}{}
   [\vspace{-3pt}{\color{NavyPrimary}\titlerule[0.85pt]}]
-\titlespacing*{\section}{0pt}{8.0pt}{4.2pt}
+\titlespacing*{\section}{0pt}{6.5pt}{3.5pt}
 
 \titleformat{\subsection}
-  {\sffamily\bfseries\fontsize{9.8pt}{12.2pt}\selectfont\color{BlueAccent}}
+  {\sffamily\bfseries\fontsize{9.7pt}{12.0pt}\selectfont\color{BlueAccent}}
   {\thesubsection}{0.45em}{}
-\titlespacing*{\subsection}{0pt}{5.0pt}{2.2pt}
+\titlespacing*{\subsection}{0pt}{4.2pt}{1.8pt}
 
-% 页眉页脚
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\fontsize{8pt}{10pt}\selectfont\color{MutedGray}\sffamily 场外衍生品客户状态迁移与行为分析｜终期研究报告}
@@ -91,7 +92,6 @@
   \renewcommand{\footrulewidth}{0pt}
 }
 
-% 摘要与要点样式（纯白底，仅用克制细线区分层次）
 \tcbset{
   execbox/.style={
     colback=white,
@@ -116,7 +116,7 @@
 }
 
 \newcommand{\toarr}{$\rightarrow$}
-\newcommand{\pmci}[2]{\texttt{[#1, #2]}}
+\newcommand{\ci}[2]{[#1, #2]}
 
 \begin{document}
 \thispagestyle{firstpage}
@@ -127,419 +127,499 @@
   colback=NavyPrimary,
   colframe=NavyPrimary,
   arc=2pt,
-  left=11pt,right=11pt,top=8.5pt,bottom=7.5pt,
+  left=11pt,right=11pt,top=8pt,bottom=7pt,
   boxrule=0pt
 ]
-  {\sffamily\bfseries\fontsize{15.5pt}{19pt}\selectfont\color{white}场外衍生品客户状态迁移与行为分析}\\[3pt]
-  {\sffamily\fontsize{9.6pt}{12pt}\selectfont\color{BorderBlue}数据治理、动态迁移预测、合约续作机制与客户经营线索（终期研究报告）}\\[4.5pt]
-  {\fontsize{8.3pt}{10.5pt}\selectfont\color{white!88!BlueAccent}
-    部门：中信证券股权衍生品部 \;\;|\;\; 观察窗口：2022-01-04 至 2026-09-30（57 期月度截面，265 户） \;\;|\;\; 日期：2026 年 12 月}
+  {\sffamily\bfseries\fontsize{15.4pt}{19pt}\selectfont\color{white}场外衍生品客户状态迁移与行为分析}\\[3pt]
+  {\sffamily\fontsize{9.5pt}{12pt}\selectfont\color{BorderBlue}数据核验、状态迁移预测、合约再开仓规律与重点账户名单（终期研究报告）}\\[4pt]
+  {\fontsize{8.2pt}{10.4pt}\selectfont\color{white!88!BlueAccent}
+    部门：中信证券股权衍生品部 \;\;|\;\; 观察期间：2022 年 1 月至 2026 年 9 月（57 期，265 个实体账户） \;\;|\;\; 日期：2026 年 12 月}\\[2pt]
+  {\fontsize{8.2pt}{10.2pt}\selectfont\color{white!92!BlueAccent}
+    研究与报告撰写：施骞}
 \end{tcolorbox}
 
 \vspace{2pt}
 
-% ===================== 管理层摘要（面向业务负责人，结论先行） =====================
-\begin{tcolorbox}[execbox, title={管理层摘要（Executive Summary）}]
-本报告基于场外衍生品机构客户近五年（2022 年 1 月至 2026 年 9 月）的 10,607 笔合约交易与生命周期流水、季末管理规模（AUM）、分类评级变动及挂钩标的行情，构建了一套严格防止未来信息泄露的客户状态监测与预警框架，系统回答三个经营核心问题：\textbf{客户现在处于什么状态、接下来可能怎样变化、哪些信息能提前提示这种变化}。
+% ===================== 管理层摘要 =====================
+\begin{tcolorbox}[execbox, title={管理层摘要}]
+本报告基于脱敏模拟数据集（不涉及真实客户或真实交易），整理 2022 年 1 月至 2026 年 9 月共 265 个实体账户的 10,607 笔场外衍生品合约记录、季末资产管理规模（AUM）、评级变更及市场行情，系统回答三个问题：\textbf{账户当前处于什么状态、接下来如何变化、预测时点已有的哪些信息能提前提示账户转为空仓或空仓后恢复活跃}。
 
-\vspace{3.5pt}
-\noindent\textbf{关键口径速览（五类互斥完备的客户状态，按每月末严格判定）}：
-\vspace{1.5pt}
+\vspace{3pt}
+\noindent\textbf{五类账户状态划分口径}（有效新开仓不含撤销单和迁户转入；每月末仅使用当月末及之前信息判定）：
+\vspace{1pt}
 \begin{center}
-\fontsize{8.4pt}{10.4pt}\selectfont
+\fontsize{8.3pt}{10.2pt}\selectfont
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}L{2.55cm} Y L{2.65cm}@{}}
+\begin{tabularx}{\textwidth}{@{}L{2.50cm} Y L{2.75cm}@{}}
 \toprule
-\textbf{客户状态} & \textbf{业务判定口径（仅使用当月末及以前已知信息，不含迁户转仓）} & \textbf{2026-09 分布} \\
+\textbf{账户状态} & \textbf{月末判定规则} & \textbf{2026 年 9 月末分布} \\
 \midrule
-\textbf{未激活（S0）}   & 已开户，但截至当月末从未有过有效成交 & 1 户（0.38\%） \\
-\textbf{活跃交易（S1）} & 历史曾交易，且近 3 个月（含当月）至少有 1 笔有效主动新开仓 & 85 户（32.08\%） \\
-\textbf{存续观望（S2）} & 近 3 个月无新开仓，但月末仍持有未结清存续合约 & 10 户（3.77\%） \\
-\textbf{短期休眠（S3）} & 近 3 个月无新开仓且月末空仓，连续空仓时长在 1--6 个月以内 & 30 户（11.32\%） \\
-\textbf{深度沉睡（S4）} & 近 3 个月无新开仓且月末空仓，连续空仓时长超过 6 个月 & 139 户（52.45\%） \\
+\textbf{S0 未激活}   & 已开户，但截至当月末从未发生有效新开仓 & 1 户（0.38\%） \\
+\textbf{S1 活跃交易} & 历史曾开仓，且近 3 个月内（含当月）至少发生 1 笔有效新开仓 & 85 户（32.08\%） \\
+\textbf{S2 存续观望} & 近 3 个月无有效新开仓，但月末仍持有存续合约 & 10 户（3.77\%） \\
+\textbf{S3 短期休眠} & 近 3 个月无有效新开仓且月末已无存续合约，连续空仓 1 至 6 个月 & 30 户（11.32\%） \\
+\textbf{S4 深度沉睡} & 近 3 个月无有效新开仓且月末已无存续合约，连续空仓超过 6 个月 & 139 户（52.45\%） \\
 \bottomrule
 \end{tabularx}
 \end{center}
 \vspace{2pt}
 
-\noindent\textbf{四项核心业务发现与经营线索}：
+\noindent\textbf{四项主要发现}（每项按“发现 \toarr{} 关键证据 \toarr{} 业务含义”组织）：
 \begin{enumerate}
-  \item \textbf{客户规模高度集中于少数活跃客，沉睡池持续累积}：截至 2026 年 9 月末，265 个合并迁户后的交易账户合计存续名义本金 \textbf{206.92 亿元}。其中仅占 \textbf{32.08\%}（85 户）的活跃交易客户，贡献了全市场 \textbf{94.47\%}（195.47 亿元）的存续本金；与此同时，\textbf{52.45\%}（139 户）的账户已沉淀在深度沉睡池中。近五年活跃客户数量主要稳定在 80--105 户区间，守住核心在盘客群是存量经营的首要任务。
-  \item \textbf{存续观望（S2）是最关键的 3 个月客户挽留窗口}：活跃客户整体粘性较强（次月留存 \textbf{93.1\%}），但一旦连续 3 个月停止新开仓、进入存续观望，次月重新下单回归活跃（\textbf{10.7\%}）与合约了结后空仓转休眠（\textbf{10.6\%}）大体相当，半数客户在 \textbf{3 个月内}完成分流。相比之下，客户一旦空仓超过 6 个月滑入深度沉睡（S4），次月回流骤降至 \textbf{1.0\%}（一年后仍有 86.0\% 未回流）。销售挽留必须前移至客户彻底空仓之前。
-  \item \textbf{合约到期排期可提前 3 个月识别退坡，清仓与历史敲入经历是续作率分化的关键因素}：结合交易节奏与合同约定到期日，动态预测模型在严格样本外验证中可于\textbf{前 20\% 风险名单内覆盖 75.29\% 的未来 3 个月由持仓转为空仓的退坡事件}（效率达随机抽查的 3.77 倍），在客户仍持有大额本金时即可触发预警。微观跟踪显示，合约续作高度集中在了结后 30 天内，清仓式了结叠加历史敲入经历与续作率大幅下滑高度相关（90 天续作率仅 \textbf{14.3\%}）；而 2025--2026 年 S2 空仓提速主要源于历史敲入锁仓合约出清及行情回暖引发的集中止盈敲出，并非流失恶化。
-  \item \textbf{外部资金与评级动态显著提升沉睡回流识别，支撑三类可核实销售名单}：客户空仓超过半年后内部交易流水归零，纳入历史评级变动、季末管理规模（AUM）与挂钩标的行情后，综合模型对沉睡客户未来 3 个月回流的识别能力显著提升，\textbf{前 20\% 名单可覆盖 61.54\% 的真实回流}（随机抽查的 3.08 倍）；其中实盘管理规模归零（\texttt{AUM = 0}，区别于未披露缺失）的深度沉睡户历史 3 个月回流率为 \textbf{0.00\%}。映射至 \texttt{2026-09-30} 最新截面，可直接形成三张可核实名单：\textbf{17 户（存续 21.82 亿元）}高优先级在盘挽留、\textbf{7 户}高潜力精准唤醒，并将 \textbf{66 户 \texttt{AUM = 0} 深度沉睡户}从休眠沉睡候选池中降级过滤（候选池缩减 \textbf{39.1\%}），帮助销售聚焦高价值触达。
+  \item \textbf{存续名义本金集中于少数 S1 账户，S4 占比过半源于长期累积}。截至 2026 年 9 月末，265 个实体账户存续名义本金合计 \textbf{206.92 亿元}，占全部账户 \textbf{32.08\%}（85 户）的 S1 账户持有 \textbf{94.47\%}（195.47 亿元）；观察期 57 个月中有 47 个月 S1 账户数维持在 80 至 105 户之间，而因数据不含销户记录，S4 账户随时间累积至 \textbf{52.45\%}（139 户）。全部存续名义本金均由 S1/S2 账户持有，维护好持仓账户是保持存量规模的关键。
+  \item \textbf{S2 存续观望是维护时间窗口最短的阶段，转入 S4 后极少恢复活跃}。按账户月观测统计，历史上 S2 账户次月回到 S1（\textbf{10.7\%}）与转入 S3（\textbf{10.6\%}）的比例相当；按新进入状态片段估计，进入 S2 的账户约一半在 \textbf{3 个月内}离开该状态（Kaplan-Meier 中位停留 3.0 个月）；而转入 S4 后次月恢复活跃比例仅 \textbf{1.0\%}，满 12 个月仍有 86.0\% 停留在 S4。客户维护宜前移至尚未清仓的 S2 阶段。
+  \item \textbf{合约自然到期排期可提前 3 个月提示转为空仓风险，了结后是否清仓与再开仓率明显相关}。在 27 个月的样本外评估中，按模型风险概率排名前 20\% 的账户月观测包含 \textbf{75.29\%} 的实际转为空仓事件（为随机排序的 \textbf{3.76 倍}）。单笔合约跟踪显示，非清仓式了结的 90 天再开仓率为 \textbf{87.4\%}，清仓式了结为 \textbf{42.1\%}。最后一笔存续合约到期前，是值得重点关注并提前沟通的业务节点。
+  \item \textbf{评级与季末 AUM 变化改善空仓账户恢复活跃识别，并形成三类重点关注名单}。引入评级变更、季末 AUM 与市场行情后，树模型前 20\% 账户月观测覆盖 \textbf{61.54\%} 的恢复活跃事件（为随机排序的 \textbf{3.08 倍}）；历史上 783 个 AUM 为 0 的 S4 账户月观测均未恢复活跃。结合 2026 年 9 月末截面，可整理出 \textbf{17 户（存续名义本金 21.82 亿元）}S1/S2 账户优先维护名单、\textbf{7 户}有望恢复活跃的空仓账户，以及 \textbf{66 户}低频跟进的零 AUM 沉睡账户（占空仓账户的 39.1\%）。
 \end{enumerate}
 \end{tcolorbox}
 
+\vspace{5pt}
+% ===================== 样本流转示意图 =====================
+\noindent\textbf{\sffamily\fontsize{9.2pt}{11pt}\selectfont\color{NavyPrimary}研究样本流转与评估口径一览}（区分完整月度面板、3 个月期有标签样本与样本外测试集）：
+\vspace{2pt}
+\begin{center}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  box/.style={draw=NavyPrimary!75, rounded corners=2pt, fill=SoftBg, align=center, font=\fontsize{7.5pt}{9.2pt}\selectfont, inner sep=3.5pt, minimum height=1.18cm},
+  rbox/.style={draw=DarkRed!70, rounded corners=2pt, fill=SoftRed, align=center, font=\fontsize{7.4pt}{9.0pt}\selectfont, inner sep=3.0pt, minimum height=0.55cm},
+  arr/.style={-{Stealth[length=4.5pt]}, thick, color=NavyPrimary!80}
+]
+  \node[box, text width=3.35cm] (n1) at (0, 0) {\textbf{12,110 个账户月观测}\\265 个实体账户，57 期\\2022 年 1 月至 2026 年 9 月};
+  \node[box, text width=3.35cm] (n2) at (4.35, 0) {\textbf{11,315 个有标签样本}\\剔除 2026 年 7 至 9 月\\共 795 个（无 3 个月后状态）};
+  \node[box, text width=3.55cm] (n3) at (8.80, 0) {\textbf{6,416 个样本外观测}\\5 折扩展窗口（263 户）\\预测 2024-04 至 2026-06\\对应目标 2024-07 至 2026-09};
+  \node[rbox, text width=3.45cm] (t1) at (13.35, 0.42) {\textbf{转为空仓}（S1/S2 起点）\\3,007 个，发生 340 次（11.31\%）};
+  \node[rbox, text width=3.45cm] (t2) at (13.35, -0.42) {\textbf{恢复活跃}（S3/S4 起点）\\3,255 个，发生 117 次（3.59\%）};
+
+  \draw[arr] (n1) -- (n2);
+  \draw[arr] (n2) -- (n3);
+  \draw[arr] (n3.east) -- ++(0.28,0) |- (t1.west);
+  \draw[arr] (n3.east) -- ++(0.28,0) |- (t2.west);
+\end{tikzpicture}
+\end{center}
+\vspace{-4pt}
+{\fontsize{7.6pt}{9.2pt}\selectfont\color{MutedGray}\noindent 注：6,416 个样本外观测中另有 154 个起始状态为 S0 的观测，仅参与五状态整体评估，不纳入上述两项预测任务。}
+
 \clearpage
 
-% ===================== 一、数据治理与状态口径 =====================
-\section{数据治理与客户状态口径确立}
+% ===================== 一、数据处理与客户状态口径确立 =====================
+\section{数据处理与客户状态口径确立}
 
-\noindent\textbf{本章发现}：在统计建模前对 8 张原始表开展全量审计，定位并治理了 9 类实质性异常（包括双系统单位错配、重复终结、新单导出缺口与迁户伪流失），使全部 \textbf{10,607 笔合约}逐日余额与期末状态达成 \textbf{100.00\%（0 误差）} 核对一致；同时，基于复购与回流实证拐点确立了上述五状态判定口径与 3 个月/6 个月阈值。
+\noindent\textbf{本章要点}：建模前对 8 张原始业务表逐项核查并处理了 9 类数据异常，使全部 \textbf{10,607 笔合约}的逐事件余额重建误差均小于 0.01 元、期末状态全部吻合；随后结合历史行为数据确立五类状态及 3 个月、6 个月阈值。
 
-\subsection{原始数据边界与 9 类核心数据异常治理（DQ-01 至 DQ-09）}
+\subsection{原始数据范围与 9 类数据异常核查（DQ-01 至 DQ-09）}
 
-原始数据覆盖 \texttt{2022-01-04} 至 \texttt{2026-09-30}，包含 270 个账户主表、10,568 笔交易（横跨 \texttt{SYS\_A}/\texttt{SYS\_B} 两套簿记系统、CNY/USD/HKD 三币种及雪球/凤凰/期权/收益互换等 6 类产品）、21,736 条生命周期事件、886 笔期初存续合约、4,021 条季末画像（始于 \texttt{2023-06-30}）、762 条评级变更流水、1,519 个交易日标的与汇率行情及交易日历。数据\textbf{未包含}询价报价、未成交原因、销售触达、同业持仓及交易损益/保证金。全部异常在独立清洗层治理，原始文件保持只读（表~\ref{tab:dq}）。
+原始数据覆盖 2022 年 1 月 4 日至 2026 年 9 月 30 日，包括 270 个账户记录、10,568 笔原始合约（横跨系统 A 与系统 B 两套簿记系统，含人民币、美元、港币三币种及雪球、凤凰、期权、收益互换等 6 类产品）、21,736 条合约变动记录、886 笔期初存续合约、4,021 条客户季末信息（自 2023 年 6 月末起）、762 条评级变更记录、1,519 个交易日市场行情与汇率及交易日历。经 DQ-03 补录 39 笔漏记新开仓后共 \textbf{10,607 笔合约}，经 DQ-04 移除 1 笔元旦到期合约后期初持仓为 \textbf{885 笔}。原始数据不作修改，所有修正均在清洗副本中逐笔标记（表~\ref{tab:dq}）。数据不包含询价报价、未成交原因、客户交易盈亏与保证金、同业持仓及销售触达记录。
 
 \begin{table}[H]
 \centering
-\caption{原始数据审计发现的 9 类核心质量问题（DQ-01 至 DQ-09）与标准化治理方案}
+\caption{9 类原始数据异常的核实结果、潜在误判及处理方式（DQ-01 至 DQ-09）}
 \label{tab:dq}
-\fontsize{7.9pt}{9.5pt}\selectfont
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabularx}{\textwidth}{@{}l L{3.55cm} Y L{3.85cm}@{}}
+\fontsize{7.3pt}{8.7pt}\selectfont
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\textwidth}{@{}L{2.35cm} L{4.55cm} Y L{4.25cm}@{}}
 \toprule
-\textbf{编号} & \textbf{涉及范围与异常现象} & \textbf{核实依据与业务影响} & \textbf{治理方式（留痕可切换）} \\
+\textbf{异常类别} & \textbf{发现的问题} & \textbf{不处理会造成的误判} & \textbf{处理方式} \\
 \midrule
-DQ-01 & \texttt{SYS\_B} 285 笔 CNY 按万元记 & 与 \texttt{NEW} 事件 \texttt{notional\_change} 逐笔比值全为 \texttt{10,000.0}，未修正将低估 2023 年本金 & 清洗层统一乘 \texttt{10,000} 并标记 \\
-DQ-02 & 154 组到期/敲出事件重复 & 仅 \texttt{event\_id} 不同（308 行），直接累计导致 154 笔出现负余额 & 除 \texttt{event\_id} 外全列去重保留首条 \\
-DQ-03 & \texttt{SYS\_A} 2025-03 缺失新单导出 & 03-10 至 14 缺失新单导致 39 笔（45 条）孤立事件，期限对应 1/3/6/8M & 主口径反推补录；敏感性对比剔除 \\
-DQ-04 & 期初持仓与元旦到期重叠 & \texttt{T1001854} 于 2022-01-02 到期却仍在 01-04 期初表（唯一未清零合约） & 以 01-02 到期事件对冲期初清零 \\
-DQ-05 & 5 组 1 对 1 迁户（270\toarr{}265 户） & 9 对 \texttt{TRANSFER\_OUT/IN} 金额币种日期 100\% 配对，不合并会产生伪流失 & 实体层合并 5 对迁户；转入不计新单 \\
-DQ-06 & 期末快照泄露与跨日录单 & 78 户现已关停但历史有交易（3 户仍 \texttt{LIVE}）；71 户现 \texttt{AUM=0}；2 笔越界 & 永久隔离 \texttt{*\_snapshot\_20260930}；按 \texttt{trade\_date} 归属 \\
-DQ-07 & 144 笔撤销单（延迟 0--3 天） & 与 \texttt{trades.trade\_status == CANCELLED} 100\% 对应 & 剔除出有效交易与有效存续 \\
-DQ-08 & 外溢账户、AUM 缺失与双评级 & 多出 58 个无交易账户；季末 AUM 含 165 行 \texttt{NaN}；2 户同日双调级 & 主体以 \texttt{accounts} 为准；同日取终值；区分 \texttt{NaN} 与 \texttt{0.0} \\
-DQ-09 & 566 条非交易日事件与拆单 & 含 26 笔外币合法自然日到期/敲出；\texttt{C76990} 4 笔同规格单独立平仓 & 保留记录；外币按前交易日汇率 \texttt{ffill} \\
+DQ-01 金额单位错误 & 系统 B 中 2023 年 3 至 8 月 285 笔人民币合约按万元记（差 10,000 倍） & 低估 2023 年存续名义本金，余额无法对平 & 保留原列，清洗副本乘 10,000 并逐笔标记 \\
+DQ-02 重复到期/敲出 & 154 组（308 行）到期或敲出记录除事件编号外其余 8 列全同 & 重复扣减余额致 154 笔负余额，误判空仓 & 按 8 个业务字段去重留首条，重算余额 \\
+DQ-03 漏记新开仓 & 关联核对发现 45 条无对应合约记录（系统 A 39 笔）；2025 年 3 月 10 至 14 日无新开仓 & 遗漏 39 笔合约，扭曲当期活跃与空仓判定 & 按 3 月 12 日补录（误差 $<$0.01 元），到期日留空；另作剔除对照 \\
+DQ-04 期初边界冲突 & 1 笔 2022 年 1 月 2 日到期合约仍留在 1 月 4 日期初持仓表中 & 仅累加期内事件时余额永不清零 & 从期初持仓（886 调为 885 笔）与事件表同步移除 \\
+DQ-05 账户迁移转仓 & 5 组一对一迁户映射（270 户合为 265 户）；事件表含 9 对转出转入 & 旧户空仓被误判流失，转入被误计新开仓 & 合并为 265 个实体账户；转入仅承接余额 \\
+DQ-06 期末快照泄露 & 3 个取数日快照无变更日期（78 户关停、71 户 AUM 为 0）；2 笔跨月录单 & 用于历史时点会引入未来信息 & 隔离全部 3 个快照字段不纳入模型；按交易日归属 \\
+DQ-07 撤销单 & 主表含 144 笔撤销记录（系统 A 106 笔、系统 B 38 笔，延迟 0 至 3 天） & 虚增新开仓笔数与活跃账户数 & 核对新开仓与撤销事件后标记，不计入有效统计 \\
+DQ-08 辅助表多余/缺失 & 两辅助表均多出 58 个无交易户；2 户同日双评级；AUM 缺失 165 条（4.10\%） & 多余户拉偏基数；缺失当 0 混淆零规模户 & 筛除 58 户；同日取最后一条；区分 0 与缺失 \\
+DQ-09 非交易日与拆单 & 566 条非交易日记录（含 26 笔外币）及 2 对同规格港币互换 & 误删正常到期记录或误并独立减仓合约 & 属自然日到期与正常分笔予以保留；外币按前交易日折算 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{主体粒度、观察频率与状态阈值的实证依据}
+\subsection{分析单位、观察频率与状态阈值的实证依据}
 
-\textbf{主体与频率锁定}：（1）\textbf{客户主体}以迁户合并后的 \textbf{265 个实体交易账户}为主口径，而非按管理人（\texttt{manager\_id}，171 户）归并——多账户管理人内部 78.0\% 存在评级差异、52.5\% 存在权限差异，对应独立产品线或托管主体（管理人粒度纳入敏感性验证）。（2）\textbf{观察频率}采用\textbf{月末截面}（57 期，\texttt{2022-01} 至 \texttt{2026-09}），契合 74.5\% 合约期限在 3--12 个月、交易间隔 P75=21 天 / P90=40 天的业务节奏；外币按月末估值日汇率重估。
+\textbf{为何按实体账户按月观察}：（1）\textbf{实体账户粒度}：场外衍生品单笔合约常存续数月，仅看当月是否发生有效新开仓易将仍有存续合约的账户误判为空仓；265 个实体账户分属 171 个管理人，59 个多账户管理人内部 78.0\% 存在评级差异、52.5\% 存在权限差异，故以实体账户为主分析单位（管理人汇总纳入敏感性验证）。（2）\textbf{月度频率}：74.5\% 的合约期限在 3 至 12 个月，相邻有效新开仓间隔 75\% 分位数为 21 天、90\% 分位数为 40 天，月末截面（57 期，外币按估值日汇率折算）契合交易节奏。
 
-\textbf{五状态阈值实证依据（图~\ref{fig:fig00}）}：首页界定的 3 个月活跃窗、6 个月休眠上限及独立拆出 S2 均由实证拐点确立。图~\ref{fig:fig00}A 表明停单 1--2 个月属正常下单间隙（3 月复购率 50.1\%--69.0\%），满 3 个月骤降至 37.3\%；图~\ref{fig:fig00}B 表明空仓超过 6 个月后 3 月回流率跌破 5.5\%（13 月以上仅 1.8\%），构成 S3 与 S4 分水岭；图~\ref{fig:fig00}C 证实 S2 的 3 月回流率（24.0\%）是 S3（9.2\%）的 2.6 倍、S4（2.7\%）的 8.9 倍，必须独立监测。
+\textbf{3 个月活跃期、6 个月连续空仓上限与单列 S2 的依据（图~\ref{fig:fig01}）}：图~\ref{fig:fig01}A 显示，无新开仓 1 至 2 个月的持仓账户未来 3 个月内新开仓比例仍达 50.1\% 至 69.0\%，满 3 个月降至 37.3\%（划定 S1/S2）；图~\ref{fig:fig01}B 显示，连续空仓超过 6 个月后未来 3 个月恢复活跃降至 5.5\% 以下、13 个月以上仅 1.8\%（划定 S3/S4）；图~\ref{fig:fig01}C 显示，S2 未来 3 个月转入 S1 为 24.0\%，明显高于 S3（9.2\%）与 S4（2.7\%），因此单列 S2。
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.90\textwidth]{figures/fig00_state_definition_rationale.png}
-  \caption{五状态口径与 3 个月活跃窗 / 6 个月休眠上限设定的实证依据三联图（严格剔除右删失观测）}
-  \label{fig:fig00}
+  \includegraphics[width=0.96\textwidth]{report_figures/fig1_rationale.png}
+  \caption{五类状态划分与 3 个月活跃期、6 个月连续空仓上限设定的实证依据（已剔除观察期末尚未满期的样本）}
+  \label{fig:fig01}
 \end{figure}
 
 \clearpage
 
 % ===================== 二、客户状态现状、停留时长与迁移规律 =====================
-\section{客户状态现状、停留时长与迁移规律（基础版实证）}
+\section{客户状态分布、停留时长与历史迁移规律}
 
-\noindent\textbf{本章发现}：2022--2026 年活跃客户数量主要稳定在 80--105 户、贡献超九成存续本金，沉睡池持续累积；S2 存续观望中位停留仅 3.0 个月是黄金挽留窗，S4 深度沉睡高度不可逆；同时，边界诊断揭示状态转移存在显著跨年漂移与停留时长依赖，说明仅靠静态转移矩阵无法胜任前瞻预警。
+\noindent\textbf{本章要点}：57 个月中有 47 个月 S1 账户数维持在 80 至 105 户之间，但退出交易的账户持续累积至 S4；S2 存续观望中位停留仅 3.0 个月，而 S4 账户极少恢复活跃；同时历史迁移存在明显跨年变化与停留时长依赖。
 
-\subsection{状态分布高度集中与 57 个月结构演变}
+\subsection{截面分布高度集中与 57 个月演变特征}
 
-在评估状态占比与转移概率的抽样不确定性时，因同一客户连续多月的观测存在自相关，直接按“户·月”独立抽样会低估误差；因此本文所有置信区间均采用\textbf{客户实体级整簇自助法（Cluster Bootstrap，1,000 次整户重抽样）}估计 95\% 置信区间。基于 57 期面板（12,110 户·月），表~\ref{tab:base_dist} 与图~\ref{fig:fig01} 展示出鲜明的结构分化：累计开户数由 157 户扩至 265 户，但 \textbf{S1 活跃户主要稳定在 80--105 户}，退出交易的存量客户持续沉淀至 \textbf{S4 深度沉睡}（占比由 2022 年末的 7.9\% 升至 2026-09 的 52.45\%）；截至 2026-09，85 户 S1 持有 195.47 亿元（占全市场 94.47\%），10 户 S2 持有余下 11.45 亿元（5.53\%）。
+本节考察 265 个实体账户在最新截面的数量与存续名义本金分布，以及 2022 年 1 月至 2026 年 9 月的月度演变。表~\ref{tab:base_dist} 及图~\ref{fig:fig03} 中的置信区间采用\textbf{客户层面自助法（Bootstrap）}估计，以实体账户为单位整户重抽样 1,000 次，避免将同一账户的连续月份视为独立观测。基于 57 期非平衡面板（157 个账户在 2022 年 1 月前已开户、满 57 期；108 个账户在观察期内新开户、自开户当月起计入 3 至 56 期；合计 12,110 个账户月观测），表~\ref{tab:base_dist} 与图~\ref{fig:fig02} 显示：总账户数由期初 157 户增至 265 户，但 \textbf{S1 活跃交易账户数在 47 个月中稳定于 80 至 105 户之间}（最低 75 户，最高 114 户）；因原始数据不含销户记录，连续空仓超过 6 个月的账户持续留在 S4，S4 占比由 2022 年末的 7.9\% 升至 2026 年 9 月末的 \textbf{52.45\%}（反映长期累积，不等于当期流失率）。截至 2026 年 9 月末，85 个 S1 账户持有 195.47 亿元（占全部存续名义本金的 \textbf{94.47\%}），10 个 S2 账户持有余下 11.45 亿元（5.53\%）。
 
 \begin{table}[H]
 \centering
-\caption{客户状态分布（2026-09 最新截面）及新进入片段 Kaplan-Meier 停留时间估计}
+\caption{2026 年 9 月末账户状态分布与新进入状态片段的 Kaplan-Meier 停留时间估计}
 \label{tab:base_dist}
-\fontsize{8.0pt}{9.9pt}\selectfont
-\setlength{\tabcolsep}{3.6pt}
+\fontsize{7.8pt}{9.6pt}\selectfont
+\setlength{\tabcolsep}{3.0pt}
 \begin{tabular}{@{}l r r c r r | r r c r r@{}}
 \toprule
-\multirow{2}{*}{\textbf{客户状态}} & \multicolumn{5}{c|}{\textbf{状态分布与名义本金（2026-09 截面，265 户）}} & \multicolumn{5}{c}{\textbf{停留时间 KM 估计（仅新进入片段，剔除 157 左删失）}} \\
+\multirow{2}{*}{\textbf{账户状态}} & \multicolumn{5}{c|}{\textbf{截面分布（2026 年 9 月末，265 户）}} & \multicolumn{5}{c}{\textbf{停留时间估计（1,129 个新进入状态片段）}} \\
 \cmidrule(lr){2-6}\cmidrule(lr){7-11}
- & \textbf{户数} & \textbf{占比} & \textbf{95\% CI} & \textbf{本金(亿)} & \textbf{本金占比} & \textbf{片段数} & \textbf{右删失} & \textbf{KM中位(月)} & \textbf{RMST24} & \textbf{12月留存} \\
+ & \textbf{户数} & \textbf{占比} & \textbf{95\% 置信区间} & \textbf{存续名义本金(亿)} & \textbf{本金占比} & \textbf{片段数} & \textbf{期末未离开} & \textbf{中位停留(月)} & \textbf{RMST24} & \textbf{12个月停留} \\
 \midrule
-S0 未激活   &   1 &  0.38\% & \pmci{0.00\%}{1.13\%}  &   0.00 &  0.00\% &  79 &   1 & 1.0 \pmci{1}{2}   &  2.86 &  4.1\% \\
-S1 活跃交易 &  85 & 32.08\% & \pmci{26.79\%}{38.49\%} & 195.47 & 94.47\% & 362 &  83 & 9.0 \pmci{8}{11}  & 11.61 & 40.9\% \\
-S2 存续观望 &  10 &  3.77\% & \pmci{1.51\%}{6.42\%}   &  11.45 &  5.53\% & 265 &  10 & 3.0 \pmci{3}{3}   &  4.58 &  8.8\% \\
-S3 短期休眠 &  30 & 11.32\% & \pmci{7.92\%}{15.09\%}  &   0.00 &  0.00\% & 249 &  30 & 6.0 \pmci{6}{6}   &  4.94 &  --    \\
-S4 深度沉睡 & 139 & 52.45\% & \pmci{46.42\%}{58.12\%} &   0.00 &  0.00\% & 174 & 139 & 未达($>$50\%)     & 20.74 & 86.0\% \\
+S0 未激活   &   1 &  0.38\% & \ci{0.00\%}{1.13\%}  &   0.00 &  0.00\% &  79 &   1 & 1.0 \ci{1}{2}   &  2.86 &  4.1\% \\
+S1 活跃交易 &  85 & 32.08\% & \ci{26.79\%}{38.49\%} & 195.47 & 94.47\% & 362 &  83 & 9.0 \ci{8}{11}  & 11.61 & 40.9\% \\
+S2 存续观望 &  10 &  3.77\% & \ci{1.51\%}{6.42\%}   &  11.45 &  5.53\% & 265 &  10 & 3.0 \ci{3}{3}   &  4.58 &  8.8\% \\
+S3 短期休眠 &  30 & 11.32\% & \ci{7.92\%}{15.09\%}  &   0.00 &  0.00\% & 249 &  30 & 6.0 \ci{6}{6}   &  4.94 &  --    \\
+S4 深度沉睡 & 139 & 52.45\% & \ci{46.42\%}{58.12\%} &   0.00 &  0.00\% & 174 & 139 & 未达($>$50\%)   & 20.74 & 86.0\% \\
 \bottomrule
 \end{tabular}
 
 \vspace{2pt}
-\parbox{\textwidth}{\fontsize{7.4pt}{9.0pt}\selectfont\color{MutedGray}注：KM（Kaplan-Meier）为生存分析方法，用于估计客户进入某一状态后能够停留多久，并妥善处理截至 2026-09 尚未离开该状态的右删失客户；RMST24 为 24 个月限制性平均停留时间，即进入该状态后前 24 个月内的预计平均停留月数。}
+\parbox{\textwidth}{\fontsize{7.4pt}{9.1pt}\selectfont\color{MutedGray}注：状态片段指账户每进入一次某状态的连续观察记录（同一账户可多次计入）。\textbf{Kaplan-Meier（KM）}用于估计进入某状态后仍停留在该状态的比例随月数的变化；\textbf{左删失}指 2022 年 1 月观察期初已处于该状态、进入时间未知的 157 个片段，已剔除；\textbf{右删失}指截至 2026 年 9 月末尚未离开该状态的片段，KM 方法可妥善处理；\textbf{RMST24} 指进入该状态后前 24 个月内的预计平均停留月数。}
 \end{table}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.83\textwidth]{figures/fig01_state_distribution_over_time.png}
-  \caption{2022-01 至 2026-09 客户状态月度数量与占比堆叠演变（2022 上半年为观察窗冷启动爬坡期）}
-  \label{fig:fig01}
+  \includegraphics[width=0.92\textwidth]{report_figures/fig2_state_evolution.png}
+  \caption{2022 年 1 月至 2026 年 9 月各状态实体账户数量与占比演变（2022 年上半年为观察初期爬坡阶段）}
+  \label{fig:fig02}
 \end{figure}
 
-\subsection{停留时长（KM 估计）与月度迁移规律}
+\subsection{状态停留时长与历史次月迁移特征}
 
-为准确测算客户进入某一状态后能停留多久，同时避免“截至 2026-09 尚未离开状态”造成的截断低估，本文采用生存分析中的 \textbf{Kaplan-Meier（KM）估计}（以 24 个月内限制性平均停留时长 RMST24 与中位停留月数为核心指标）：严格剔除 2022-01 期初已存在、真实起点未知的 \textbf{157 个左删失片段}，仅基于 \textbf{1,129 个新进入片段}（截至观察期末尚未离开状态的客户按右删失处理）计算留存曲线与 95\% 置信区间。结合 1 期经验迁移矩阵（图~\ref{fig:fig02}、图~\ref{fig:fig03}），动态规律呈现三条关键特征：
-
+结合表~\ref{tab:base_dist} 与下页图~\ref{fig:fig03} 的次月状态迁移矩阵及五类状态停留曲线，历史动态呈现三条规律：
 \begin{itemize}
-  \item \textbf{S1 活跃交易：第 3 个月试单客户自然退出、留存老客粘性较强}：次月留存率达 \textbf{93.1\%} \texttt{[92.4\%, 93.7\%]}；KM 曲线前 2 个月因 3 月活跃窗规则锁定为 100\%，在 $t=3$ 骤降 23.1\%（单次试单客户自然滑出），此后对留存老客衰减显著放缓（中位停留 \textbf{9.0 个月}，12 个月留存 40.9\%）。
-  \item \textbf{S2 存续观望：最陡峭的分水岭（3 个月黄金挽留窗）}：次月留存仅 \textbf{78.7\%}，回升活跃（\textbf{10.7\%}）与空仓转入 S3（\textbf{10.6\%}）大体相当；由于进入 S2 前已连续停单 3 个月，主力 3M/6M 合约在 $t=1\text{--}3$ 集中到期，导致 KM 中位停留仅 \textbf{3.0 个月}、6 个月留存仅 21.7\%。这是挽留投入产出比最高的窗口。
-  \item \textbf{S3 短期休眠呈定义截断，S4 深度沉睡高度不可逆}：S3 仅在 $t=1$ 有 9.6\% 正常资金衔接回流，连续空仓超过 6 个月后按定义转入 S4（$t=6$ 留存 0.9\% 源于 2 户截至 2026-09 恰好满 6 个月、仍处 S3 的右删失观测）。进入 S4 后次月回流骤降至 \textbf{1.0\%} \texttt{[0.7\%, 1.3\%]}，12 个月留存高达 \textbf{86.0\%}，空仓超过 1 年后月回流跌破 0.8\%，常规粗放外呼效率极低。
+  \item \textbf{S1 活跃交易：第 3 个月出现集中离开，此后衰减放缓}。S1 次月停留比例为 \textbf{93.1\%} \ci{92.4\%}{93.7\%}。因 3 个月活跃期定义，新进入 S1 后前 2 个月停留比例锁定为 100\%，第 3 个月下降 23.1 个百分点（一种可能解释是仅成交一次的账户在满 3 个月后离开 S1），此后停留曲线趋缓，中位停留 \textbf{9.0 个月}，满 12 个月仍有 40.9\% 处于 S1。
+  \item \textbf{S2 存续观望：维护时间窗口最短，次月去向分化}。S2 次月停留比例为 \textbf{78.7\%}，回到 S1（\textbf{10.7\%}，\ci{8.8\%}{12.8\%}）与转入 S3（\textbf{10.6\%}，\ci{9.3\%}{12.2\%}）的比例相当（基于历史 1,399 个 S2 账户月观测、188 个实体账户）。由于进入 S2 前已连续 3 个月无有效新开仓，部分 3 至 6 个月期限合约在随后 1 至 3 个月内集中到期，KM 中位停留仅 \textbf{3.0 个月}，满 6 个月停留比例仅 21.7\%。
+  \item \textbf{S3 受 6 个月规则截断，S4 极少恢复活跃}。S3 仅在第 1 个月有 9.6\% 回到 S1，连续空仓超过 6 个月后按状态定义全部进入 S4（第 6 个月停留 0.9\% 为截至 2026 年 9 月末恰好满 6 个月的 2 户未离开观测）。进入 S4 后次月恢复活跃比例仅 \textbf{1.0\%} \ci{0.7\%}{1.3\%}，满 12 个月仍有 \textbf{86.0\%} 停留在 S4，说明一旦进入 S4，仅靠自然恢复很难重回活跃。
 \end{itemize}
+
+\clearpage
 
 \begin{figure}[H]
   \centering
-  \begin{subfigure}[t]{0.49\textwidth}
+  \begin{subfigure}[t]{0.515\textwidth}
     \centering
-    \includegraphics[width=\textwidth]{figures/fig02_transition_matrix_1m_ci.png}
-    \caption{1 个月经验迁移矩阵（含 Cluster Bootstrap 95\% CI）}
-    \label{fig:fig02}
+    \includegraphics[width=\textwidth]{report_figures/fig3a_transition_matrix.png}
+    \caption{历史次月状态迁移矩阵（含 95\% 置信区间）}
+    \label{fig:fig03a}
   \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.49\textwidth}
+  \begin{subfigure}[t]{0.475\textwidth}
     \centering
-    \includegraphics[width=\textwidth]{figures/fig03_sojourn_km_curves.png}
-    \caption{新进入片段 KM 留存曲线（区分规则约束与行为衰减）}
-    \label{fig:fig03}
+    \includegraphics[width=\textwidth]{report_figures/fig3b_km_all5.png}
+    \caption{五类状态停留曲线（已标注状态定义规则边界）}
+    \label{fig:fig03b}
   \end{subfigure}
-  \caption{客户状态 1 个月期迁移概率（左）与停留时长 Kaplan-Meier 留存曲线（右）}
+  \caption{历史次月状态迁移概率（左，按账户月观测统计）与状态停留曲线（右，按新进入状态片段统计）}
+  \label{fig:fig03}
 \end{figure}
 
-\subsection{6 组口径敏感性验证与静态假设边界诊断}
+\vspace{4pt}
+\subsection{五组替代口径敏感性验证与静态假设诊断}
 
-表~\ref{tab:sens} 对 6 组替代口径（放宽休眠上限至 12 个月、切换为 171 个管理人粒度、改用交易日固定汇率、剔除 DQ-03 补录合约及拆分 6 状态）进行了完整重算，证实\textbf{S1 高留存（93.1\%--93.9\%）、S2 中位停留 3.0 个月与 S4 极低回流（0.65\%--1.60\%）等主结论高度稳健}。但进一步诊断也暴露出静态一阶马尔可夫假设的两项显著偏离：（1）\textbf{跨年非齐次性}——S2 \toarr{} S3 月退出率由 2022--2024 年的 7.7\%--10.3\% 升至 2025 年 14.2\% 与 2026 年 24.4\%（卡方检验 $\chi^2 = 40.24, p < 0.001$）；（2）\textbf{停留时长依赖}——S2 与 S4 内部随停留时间拉长，转移概率明显变化。这要求我们引入随时间演化的动态特征进行前瞻预测。
+为检验上述结论是否依赖特定口径设定，表~\ref{tab:sens} 对 5 组替代口径（含基准口径共 6 组：连续空仓上限改为 12 个月、按 171 个管理人汇总、外币改用交易日固定汇率、剔除 DQ-03 补录合约及 6 类状态划分）进行了重算。结果显示，\textbf{S1 高停留（93.06\% 至 93.89\%）、S2 中位停留 3.0 个月与 S4 低恢复活跃（0.65\% 至 1.60\%）等主要结论在各情景下保持稳定}。
 
 \begin{table}[H]
 \centering
-\caption{6 组核心口径敏感性对照结果（证明核心结构与关键迁移规律高度稳健）}
+\caption{基准口径与 5 组替代口径的敏感性对照结果}
 \label{tab:sens}
 \fontsize{7.9pt}{9.7pt}\selectfont
-\setlength{\tabcolsep}{3.8pt}
+\setlength{\tabcolsep}{3.0pt}
 \begin{tabular}{@{}l r r r r r r r r@{}}
 \toprule
-\textbf{敏感性情景} & \textbf{主体数} & \textbf{期末本金(亿)} & \textbf{S1占比} & \textbf{S4占比} & \textbf{S1留存} & \textbf{S2\toarr{}S1} & \textbf{S2\toarr{}S3} & \textbf{S4\toarr{}S1} \\
+\textbf{口径情景} & \textbf{主体数} & \textbf{存续名义本金(亿)} & \textbf{S1占比} & \textbf{S4占比} & \textbf{S1停留} & \textbf{S2\toarr{}S1} & \textbf{S2\toarr{}S3} & \textbf{S4\toarr{}S1} \\
 \midrule
-主口径（5状态｜账户｜6月｜估值日汇率｜含DQ-03） & 265 & 206.92 & 32.08\% & 52.45\% & 93.06\% & 10.72\% & 10.58\% & 0.99\% \\
-情景1：休眠上限改为 12 个月                     & 265 & 206.92 & 32.08\% & 44.53\% & 93.06\% & 10.72\% & 10.58\% & 0.65\% \\
-情景2：客户主体切换为管理人级                   & 171 & 206.92 & 42.69\% & 39.77\% & 93.89\% & 14.25\% &  9.90\% & 1.60\% \\
-情景3：外币存续按交易日固定汇率                 & 265 & 206.96 & 32.08\% & 52.45\% & 93.06\% & 10.72\% & 10.58\% & 0.99\% \\
-情景4：剔除 DQ-03 缺失新单 39 笔孤立合约        & 265 & 206.92 & 32.08\% & 52.45\% & 93.06\% & 10.67\% & 10.67\% & 1.01\% \\
-情景5：6 状态方案（拆分高频/常规活跃）          & 265 & 206.92 & 32.07\% & 52.45\% & --      & 10.72\% & 10.58\% & 0.99\% \\
+基准口径（5状态｜账户｜6个月｜估值日汇率｜含补录） & 265 & 206.92 & 32.08\% & 52.45\% & 93.06\% & 10.72\% & 10.58\% & 0.99\% \\
+替代1：连续空仓上限改为 12 个月                   & 265 & 206.92 & 32.08\% & 44.53\% & 93.06\% & 10.72\% & 10.58\% & 0.65\% \\
+替代2：按管理人汇总（171 个管理人）               & 171 & 206.92 & 42.69\% & 39.77\% & 93.89\% & 14.25\% &  9.90\% & 1.60\% \\
+替代3：外币改用交易日固定汇率                     & 265 & 206.96 & 32.08\% & 52.45\% & 93.06\% & 10.72\% & 10.58\% & 0.99\% \\
+替代4：剔除 DQ-03 补录的 39 笔合约                & 265 & 206.92 & 32.08\% & 52.45\% & 93.06\% & 10.67\% & 10.67\% & 1.01\% \\
+替代5：6 类状态划分（拆分高频与常规活跃）         & 265 & 206.92 & 32.07\% & 52.45\% & --      & 10.72\% & 10.58\% & 0.99\% \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-% ===================== 三、动态迁移预测与外生驱动验证 =====================
-\section{动态迁移预测、严格验证与外生驱动因素分析}
-
-\noindent\textbf{本章发现}：仅凭历史平均迁移率难以预判未来 3 个月的客户去向；引入合约自然到期排期与交易动能后，在盘退坡预警即达到实用水准（Top-20\% 覆盖 75.29\%）；而仅依赖内部交易流水对已空仓半年的深度沉睡户几乎失效，唯有叠加季末 AUM、历史评级变动与市场行情等外生动态冲击，沉睡回流识别能力才实现显著突破。与之相对，机构类型与历史产品占比等静态标签反而增噪。
-
-\subsection{为什么需要递进建模：特征体系、M0--M5 模型梯队与评估口径}
-
-\textbf{路线选择与 62 维零泄露特征体系}：为与业务可直接核实的 5 状态无缝对接、同时量化每一类业务信号的边际贡献，我们采用\textbf{按当前状态分层的监督式迁移概率预测}，而非不可观测的纯隐马尔可夫模型。所有特征均严格取自预测月末及以前可知信息（通过 6 张清洗表在 \texttt{2024-06-30} 截断的自动化未来泄露测试，0 缺失 0 无穷），分为两大层次共 8 个特征组：
-\begin{itemize}
-  \item \textbf{内生交易与合约特征（5 组 34 维）}：（1）\texttt{state\_clock} 规则时钟（7 维，当前停留月数、3 月活跃窗临期与 6 月休眠上限临期指示）；（2）\texttt{maturity\_schedule} 未来自然到期排期（5 维，严格取期初合同约定到期日，含未来 1M/3M 到期占比、3M 全部到期标志与加权剩余期限）；（3）\texttt{trading\_momentum} 交易与规模动量（9 维）；（4）\texttt{lifecycle\_stress} 敲入/敲出/提前终止压力（8 维）；（5）\texttt{product\_and\_history} 历史产品偏好与账龄（5 维）。
-  \item \textbf{外生客户与市场特征（3 组 28 维）}：（6）\texttt{client\_profile} 客户静态画像与时点同管理人开户数（8 维，永久剔除提取日快照）；（7）\texttt{rating\_and\_aum} 历史时点评级变动动因（区分风险压降下调与销售推动上调）及季末 AUM 信号（10 维，用互斥指示严格区分窗口外、\texttt{NaN} 未披露与 \texttt{0.0} 实盘归零）；（8）\texttt{market\_regime} 全市场股指/汇率及客户专属持仓加权标的的 1M/3M 收益、波动与 12M 深度回撤（10 维）。
-\end{itemize}
-
-\newpage
-
-\textbf{递进模型设计（M0 至 M5）与剥离“机械倒计时”}：由于 S1（3 月活跃窗）与 S3（6 月上限）包含定义性倒计时，若直接将复杂模型与静态迁移矩阵对比，容易把规则倒计时误判为模型预测能力。因此，我们以跨过完整活跃窗的\textbf{未来 3 个月（$t \to t+3$）}为核心评估周期，设计六级逐层递进对照：\textbf{M0}（静态历史迁移率基准）\toarr{} \textbf{M1}（仅含 7 维规则时钟的逻辑回归，专门剥离定义倒计时）\toarr{} \textbf{M2}（34 维纯内生分层 L2 逻辑回归）\toarr{} \textbf{M3}（34 维纯内生校准梯度提升树 HistGBDT，检验非线性增益）\toarr{} \textbf{M4}（62 维内生+外生分层 L2 逻辑回归）\toarr{} \textbf{M5}（62 维全量校准 HistGBDT）。
-
-\textbf{样本外验证与关键评价指标含义}：采用严格按时间推进的 \textbf{5 折扩展窗口滚动验证}（训练集仅使用历史已实现标签，汇总评估 \texttt{2024-07} 至 \texttt{2026-09} 共 27 个样本外月；1 月期 6,532 户·月、3 月期 6,416 户·月），所有模型差异均经客户级配对 Cluster Bootstrap 95\% 置信区间检验。核心指标业务含义如下：\textbf{Log-Loss} 衡量五状态预测概率与真实结局的整体偏差（越低越准）；\textbf{Brier Score} 与 \textbf{ECE} 分别衡量概率均方误差与校准误差（均越低越准）；对业务预警任务，\textbf{AUROC} 反映全局排序区分力，\textbf{PR-AUC} 专门检验少数正例（如发生率仅 3.59\% 的沉睡回流）下的查准—查全权衡，\textbf{Top-20\% 捕获率与 Lift} 直接对应“销售仅触达模型排名前 20\% 客户时能覆盖多少目标事件，以及相对随机抽查的效率倍数”。
-
-\subsection{M0 至 M5 样本外全量对比：退坡预警成熟与沉睡回流突破}
-
-\begin{table}[H]
-\centering
-\caption{M0 至 M5 六级模型 5 折扩展窗口滚动样本外全量评估（2024-07 至 2026-09 共 27 个样本外月）}
-\label{tab:models}
-\fontsize{7.8pt}{9.6pt}\selectfont
-\setlength{\tabcolsep}{2.6pt}
-\begin{tabular}{@{}l r | c c c | c c c | c c c@{}}
-\toprule
-\multirow{2}{*}{\textbf{模型（特征维度）}} & \multirow{2}{*}{\textbf{1月LL}} & \multicolumn{3}{c|}{\textbf{3个月五状态全局（$n=6,416$）}} & \multicolumn{3}{c|}{\textbf{3月退坡预警（正例11.31\%）}} & \multicolumn{3}{c}{\textbf{3月沉睡回流（正例3.59\%）}} \\
-\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
- & & \textbf{Log-Loss} & \textbf{Brier} & \textbf{ECE} & \textbf{PR-AUC} & \textbf{AUROC} & \textbf{Top20\%} & \textbf{PR-AUC} & \textbf{AUROC} & \textbf{Top20\%(Lift)} \\
-\midrule
-M0 静态马尔可夫（0维）      & 0.2625 & 0.4731 & 0.2611 & 0.0219 & 0.2487 & 0.6922 & 47.37\% & 0.0469 & 0.5461 & 37.75\% (1.89$\times$) \\
-M1 规则时钟 Logit（7维）    & 0.1461 & 0.3810 & 0.2019 & 0.0190 & 0.3883 & 0.8027 & 54.12\% & 0.0643 & 0.6454 & 40.17\% (2.01$\times$) \\
-M2 纯内生 Logit（34维）     & 0.1326 & 0.3432$^\dagger$ & 0.1838 & 0.0110 & 0.6063 & 0.9015 & \textbf{75.29\%} & 0.0711 & 0.6265 & 40.17\% (2.01$\times$) \\
-M3 纯内生 GBDT（34维）      & 0.1294 & 0.3294$^\dagger$ & 0.1773 & 0.0097 & 0.6205 & 0.9001 & 75.00\% & 0.0873 & 0.6469 & 40.17\% (2.01$\times$) \\
-M4 全量深化 Logit（62维）   & 0.1316 & 0.3344$^\ddagger$ & 0.1827 & 0.0078 & 0.6171 & \textbf{0.9020} & 74.71\% & 0.0941 & 0.7409 & 53.85\% (2.69$\times$) \\
-\textbf{M5 全量深化 GBDT（62维）} & \textbf{0.1235}$^*$ & \textbf{0.3160}$^*$ & \textbf{0.1724} & \textbf{0.0109} & \textbf{0.6361} & 0.9011 & \textbf{75.29\%} & \textbf{0.1597}$^*$ & \textbf{0.7974} & \textbf{61.54\% (3.08$\times$)} \\
-\bottomrule
-\end{tabular}
 
 \vspace{2pt}
-\parbox{\textwidth}{\centering\fontsize{7.4pt}{9.0pt}\selectfont\color{MutedGray}注：配对 Cluster Bootstrap 95\% 显著性：$^\dagger$ 显著优于 M0/M1；$^\ddagger$ 显著优于 M2；$^*$ 同时显著优于 M2 与 M3（含 M5 1月/3月 Log-Loss 及 3月回流 Brier 0.0325）。M5 1月 ECE 为 0.0040。}
-\end{table}
+进一步检验发现，静态一阶马尔可夫假设在样本中存在两项明显偏离：（1）\textbf{跨年不平稳}——S2 次月转入 S3 的比例由 2022 至 2024 年的 7.67\% 至 10.29\%（三年合并基期 8.75\%，$n=1,074$，涉及 151 户）升至 2025 年的 \textbf{14.17\%}（$n=247$，67 户）及 2026 年 1 至 8 月的 \textbf{24.36\%}（$n=78$，36 户）。由于同一实体账户可在多个月份贡献 S2 观测，常规皮尔逊卡方检验未校正账户内相关性而不宜直接用于推断；改用客户层面整户自助法（2,000 次重抽样）检验跨期差值，2025 年较基期显著上升 5.42 个百分点（95\% 置信区间 \ci{$+1.64$}{$+9.97$} 个百分点），2026 年 1 至 8 月显著上升 15.61 个百分点（95\% 置信区间 \ci{$+8.27$}{$+23.87$} 个百分点）；（2）\textbf{停留时长依赖}——在 S2 与 S4 内部，随着停留月数增加，次月离开比例明显变化。这为引入时点特征开展动态预测提供了实证依据。
 
-表~\ref{tab:models} 完整呈现了三层实证递进：（1）\textbf{剥离规则倒计时的必要性}：1 月期上，M1 仅凭 7 维规则时钟就贡献了 M0 \toarr{} M2 总降幅的 \textbf{89\%}（\texttt{0.2625 \toarr{} 0.1461}）；在 3 个月预测周期上，M2/M3 相对 M1 仍显著降低 \texttt{0.0378} / \texttt{0.0516}，且最难判断的 \textbf{S2 存续观望} 3 个月准确率由 M0 的 45.7\% 升至 M2 64.8\%、M5 \textbf{67.6\%}。（2）\textbf{在盘退坡预警高度成熟（图~\ref{fig:fig08}）}：针对 3,007 个在盘户·月（11.31\% 未来 3 个月空仓），纯内生 M2（AUROC \textbf{0.9015}、PR-AUC \textbf{0.6063}）与全量 M5（AUROC \textbf{0.9011}、PR-AUC \textbf{0.6361}）均在 Top-20\% 风险名单内覆盖 \textbf{75.29\%} 退坡事件（Lift 3.77$\times$），且预测概率与真实发生率高度校准；M5 二分类 Brier（\texttt{0.0624}）进一步显著优于 M3（\texttt{0.0645}）。（3）\textbf{外生信号首次打破 S4 沉睡回流瓶颈}：纯内生阶段（M1--M3）在 S4 上均无法优于静态 M0；加入外部动态信号后，M4 将 S4 3 个月 Log-Loss 由 M2 \texttt{0.1358} 降至 \texttt{0.1195}（首次优于 M0 \texttt{0.1278}），M5 更降至 \texttt{0.1133}，沉睡回流 PR-AUC 提升逾一倍至 \textbf{0.1597}、AUROC 升至 \textbf{0.7974}、Top-20\% 捕获率由 40.17\% 跃升至 \textbf{61.54\%}（图~\ref{fig:fig11}A）。
+\clearpage
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.85\textwidth]{figures/fig08_downgrade_alert_pr_lift_calibration.png}
-  \caption{3 个月在盘客户退坡预警诊断三联图：PR 曲线（左）、Top-20\% 累计捕获增益（中）与概率校准曲线（右）}
-  \label{fig:fig08}
-\end{figure}
+% ===================== 三、动态迁移预测、模型对照与特征检验 =====================
+\section{动态迁移预测、模型对照与特征检验}
 
-\subsection{外生驱动归因：前向增量与留一消融证实“动态冲击有效、静态标签增噪”}
+\noindent\textbf{本章要点}：历史迁移矩阵难以反映持仓到期与客户变化，需引入 62 项时点特征动态预测；样本外表明内部特征即可较好识别转为空仓风险，叠加客户与市场特征后恢复活跃排序明显改善。
 
-为严格识别每组业务信息的独立预测价值与冗余度，我们在 3 个月期并行开展\textbf{前向单组增量对照}（以纯内生 M2 为基准，单加 1 个外生组检验独立增益）与\textbf{留一剔除式消融}（以 62 维全量 M4 为基准，逐一移除 1 个特征组观察损失是否显著恶化），两类检验在图~\ref{fig:fig10} 中高度互证：
+\vspace{-2pt}
+\subsection{预测目标、62 项特征体系、六组模型与评价指标}
 
-\begin{enumerate}
-  \item \textbf{自然到期排期（\texttt{maturity\_schedule}）是在盘退坡第一驱动}：留一剔除后 3 个月全局 Log-Loss 显著恶化 \textbf{+0.0248}（S2 起点大幅上升 \textbf{+0.2004}），远超其他内部行为组——合约到期日历是判断客户何时滑向空仓的硬约束。
-  \item \textbf{历史评级变动与季末 AUM（\texttt{rating\_and\_aum}）是最主要的外生驱动}：前向单加即令全局 Log-Loss 显著下降 \textbf{-0.0133}（单独加入所得 \texttt{0.3299} 甚至优于全量 M4 的 \texttt{0.3344}），在 S2 与 S4 上分别显著改善 \texttt{-0.0339} 与 \texttt{-0.0222}；留一剔除显著恶化 \textbf{+0.0091}，重要性仅次于到期排期。图~\ref{fig:fig11}B 直观揭示其与回流的强关联：在 S4 沉睡池中，实盘 \texttt{AUM = 0} 的 783 个户·月（61 户）3 个月实际回流率为 \textbf{0.00\%}；而 AUM 环比扩增超 2\% 与近 6 月获销售推动上调的回流率分别高达 \textbf{12.42\%} 与 \textbf{14.52\%}（全池均值的 4.6--5.4 倍）。
-  \item \textbf{市场环境（\texttt{market\_regime}）经非线性交互生效，静态画像显著增噪}：市场行情线性前向增益温和（\texttt{-0.0035}），但在 M5 树模型中与 AUM/评级组合后带来显著提升（M5 显著优于 M3 \texttt{-0.0134}）。反之，静态标签 \texttt{client\_profile} 与 \texttt{product\_and\_history} 在留一消融中剔除后反而令损失下降（剔除 \texttt{client\_profile} 显著改善 \textbf{-0.0036}），说明在 265 户样本下静态标签易过拟合，真正有效的预测信号是\textbf{时变的到期排期与资金/评级动态冲击}。
-\end{enumerate}
+\textbf{预测目标}：按当前状态分层建立监督模型，先预测 3 个月后月末（$t+3$）五类状态概率，再提取两项核心任务得分：（1）\textbf{转为空仓}（S1/S2 起点，$n=3,007$，目标事件占比 11.31\%）：$P(\text{S3})+P(\text{S4})$；（2）\textbf{恢复活跃}（S3/S4 起点，$n=3,255$，目标事件占比 3.59\%）：$P(\text{S1})$。所有特征仅使用预测时点前已知数据并经截断测试核验，按三层、8 组共 62 项变量组织（表~\ref{tab:feat}）。
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[trim=0bp 37bp 424bp 0bp,clip,width=0.80\textwidth]{figures/fig10_deepening_model_and_blocks.png}
-  \caption{深化版 M2 至 M5 样本外对比、分起点 Log-Loss 改善及前向增量 / 留一剔除式消融双检验（3 个月期）}
-  \label{fig:fig10}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[trim=0bp 34bp 518bp 0bp,clip,width=0.79\textwidth]{figures/fig11_deepening_reactivation_and_drivers.png}
-  \caption{3 个月沉睡回流预警 PR 曲线跃升（左）与 S4 内部按季末 AUM 及评级动因分层的实证回流阶梯（右）}
-  \label{fig:fig11}
-\end{figure}
-
-% ===================== 四、合约续作机制与 S2 退出提速归因 =====================
-\section{合约续作机制与 2025--2026 年 S2 退出提速归因}
-
-\noindent\textbf{本章发现}：合约续作高度集中在了结后 30 天内，是否清仓与历史敲入承压经历是续作率大幅分化的核心分水岭；2025--2026 年 S2 存续观望月退出率由 8.75\% 升至 24.36\% 并非业务流失恶化（全市场 90 天续作率反而创近五年新高 90.5\%），而是历史敲入锁仓出清后 S2 池轻仓短久期化，叠加行情回暖引发集中止盈敲出共同推动。
-
-\subsection{7,691 笔了结合约的 30/60/90 天续作规律}
-
-为从单笔合约层面分析合约了结后的客户续作行为，我们抽取全窗口 \textbf{7,691 笔}（254 户）自然到期（\texttt{MATURITY}）与敲出（\texttt{KNOCK\_OUT}）事件，严格剔除距提取日不足 $h$ 天的右删失事件（30/60/90 天有效样本分别为 7,547 / 7,475 / 7,368 笔），按退出方式、是否清仓、历史敲入经历及了结时已知外生状态分层测算续作率与整簇 Bootstrap 95\% 置信区间（图~\ref{fig:fig12} 上图）：
-
-\begin{itemize}
-  \item \textbf{黄金 30 天滚续窗}：全样本 30 / 60 / 90 天续作率分别为 \textbf{76.8\% / 83.2\% / 85.5\%} \texttt{[83.1\%, 87.5\%]}，其中 \texttt{T+0} 当日滚续占 \textbf{18.3\%}，中位间隔仅 \textbf{5.0 天}——90 天内发生续作的合约有近九成在 30 天内落地，超过 30 天未续作则迅速衰减。
-  \item \textbf{分水岭在于“清仓”与“曾敲入”}：表面看 \texttt{MATURITY}（85.3\%）与 \texttt{KNOCK\_OUT}（86.1\%）无明显差异；但一旦了结导致该户剩余存续归零（\textbf{清仓式了结}，$n=304$），90 天续作率即由非清仓的 \textbf{87.4\%} 骤降至 \textbf{42.1\%}。拆出历史敲入经历后，曾敲入合约续作意愿明显回落：\texttt{MATURITY\_曾敲入} 90 天仅 \textbf{57.1\%}（比未敲入到期 87.1\% 低 30 个百分点），即使反弹解套的 \texttt{KNOCK\_OUT\_曾敲入} 也仅 \textbf{63.5\%}；而\textbf{「清仓 + 曾敲入到期」}（$n=35$）30/90 天续作率更跌至 \textbf{5.7\% / 14.3\%}（\texttt{T+0} 为 0\%）。
-  \item \textbf{外生背景呈清晰单调梯度}：近 6 月获销售推动评级上调客户 90 天续作率达 \textbf{92.5\%}，遭风险压降下调者跌至 \textbf{72.0\%}；AUM 环比收缩组为 \textbf{76.7\%}（平稳/扩增组 89.0\%）；偏好标的深度回撤（$\le -15\%$）时为 \textbf{83.0\%}（正常市况 86.7\%）。
-\end{itemize}
-
-\subsection{反直觉归因：2025--2026 年 S2 \toarr{} S3 提速的 Kitagawa 精确分解}
-
-第二章发现 S2 \toarr{} S3 月退出率由 2022--2024 均值 \textbf{8.75\%} 升至 2025 年 \textbf{14.17\%}（+5.42pp）和 2026 年 \textbf{24.36\%}（+15.61pp）。若仅看表面转移率，极易误判为近年客户流失急剧恶化。但交叉数据揭示了截然不同的业务真相（图~\ref{fig:fig12} 下图与表~\ref{tab:kitagawa}）：全市场合约 90 天续作率在 2024 年触底（\textbf{81.5\%}）后，2025 年回升至 \textbf{86.5\%}，2026 年更创近五年新高 \textbf{90.5\%}；同期 2026 年 S2 次月回升活跃（S2 \toarr{} S1）比例也由基准 9.68\% \textbf{翻倍至 20.51\%}。
-
-为量化表面退出率上升背后究竟是“客群内部结构变了”还是“同类结构客户的退出速度加快了”，我们引入 \textbf{Kitagawa 精确分解}——将两期整体退出率之差无残差地拆解为\textbf{结构变动效应}（$\sum (w_1 - w_0)\bar{r}$）与\textbf{同结构退出率变化效应}（$\sum \bar{w}(r_1 - r_0)$）：
-\begin{itemize}
-  \item \textbf{2025 年增幅（+5.42pp）的 77.8\%（+4.22pp）来自 S2 存量池轻仓化}：2024 年大量深度套牢的敲入雪球使客户长期滞留在 S2（当年 78.9\% 的 S2 户持有已敲入仓、仅 26.2\% 为单笔仓）；2025 年历史锁仓出清后，S2 池大幅缩容并变为轻仓短久期（单笔占比升至 47.0\%、3 月全到期升至 33.2\%），自然清仓比重随之抬升。
-  \item \textbf{2026 年增幅（+15.61pp）由存量池轻仓化（52.0\%）与行情回暖下的止盈敲出/提前终止（48.0\%）各占一半}：2026 年 S2 已敲入占比降至 \textbf{0.0\%}，单笔仓占比达 56.4\%（4 格结构效应解释 \textbf{52.0\%}，敲入 2 格口径解释 \textbf{52.6\%}）；其余 \textbf{48.0\%} 源自上涨行情下远期单笔仓的集中止盈——纯敲出清仓占 S2 总体比例由基准 0.93\% \textbf{增至 8 倍达 7.69\%}，主动提前终止由 1.30\% 升至 \textbf{6.41\%}。由此可见，近年 S2 退出加快反映的是\textbf{历史锁仓合约出清叠加行情回暖止盈提速}，而非客群基本面恶化。
-\end{itemize}
-
+\vspace{-2pt}
 \begin{table}[H]
 \centering
-\caption{2025--2026 年 S2 \toarr{} S3 退出率变化（对比 2022--2024 均值 8.75\%）的退出通道与 Kitagawa 精确分解}
-\label{tab:kitagawa}
-\fontsize{7.8pt}{9.6pt}\selectfont
-\setlength{\tabcolsep}{2.7pt}
-\begin{tabular}{@{}l r r r r | l r r r@{}}
+\caption{62 项预测特征的完整中文构成（三层信息架构、8 组特征，均严格使用预测时点前已知信息）}
+\label{tab:feat}
+\fontsize{6.6pt}{7.6pt}\selectfont
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabularx}{\textwidth}{@{}L{1.55cm} L{2.85cm} c Y@{}}
 \toprule
-\textbf{时期} & \textbf{S2样本} & \textbf{S2\toarr{}S3} & \textbf{纯敲出通道} & \textbf{纯提前终止} & \textbf{Kitagawa 分解方案} & \textbf{总增幅} & \textbf{结构效应(占比)} & \textbf{同结构率效应} \\
+\textbf{信息层次} & \textbf{特征组} & \textbf{项数} & \textbf{包含的具体变量} \\
 \midrule
-2022--2024 基准 & 1,074 &  8.75\% & 0.93\% & 1.30\% & --                             & --       & --                 & -- \\
-2025 年         &   247 & 14.17\% & 2.43\% & 2.02\% & 4格（笔数$\times$3月到期）     & +5.42pp  & \textbf{+4.22pp (77.8\%)} & +1.20pp (22.2\%) \\
-2026 年（1--8月）&    78 & 24.36\% & \textbf{7.69\%} & \textbf{6.41\%} & 4格（笔数$\times$3月到期）     & +15.61pp & \textbf{+8.11pp (52.0\%)} & +7.49pp (48.0\%) \\
-2026 年（1--8月）&    78 & 24.36\% & 7.69\% & 6.41\% & 2格（是否持有已敲入合约）      & +15.61pp & \textbf{+8.20pp (52.6\%)} & +7.40pp (47.4\%) \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[trim=0bp 35bp 1037bp 54bp,clip,width=0.59\textwidth]{figures/fig12_deepening_rollover_and_s2_drift.png}\\[3pt]
-  \includegraphics[trim=626bp 35bp 536bp 54bp,clip,width=0.48\textwidth]{figures/fig12_deepening_rollover_and_s2_drift.png}
-  \caption{合约了结后 90 天续作率分层分化（上图）与 2025--2026 年 S2 加速退出通道及 Kitagawa 精确分解（下图）}
-  \label{fig:fig12}
-\end{figure}
-
-\clearpage
-
-% ===================== 五、匿名客户案例时间线 =====================
-\section{匿名客户案例时间线验证}
-
-\noindent\textbf{本章发现}：从严格样本外区间（\texttt{2024-07} 至 \texttt{2026-09}）抽取两组共 6 个代表性匿名客户，按统一的「\textbf{预测时点 \toarr{} 当时状态与已知信息 \toarr{} 模型风险信号 \toarr{} 实际演变 \toarr{} 命中判定}」逐户回放，证实预警并非事后回溯或空仓后补报，而是在客户仍持有较大存续本金或沉睡转折前夕精准给出可核实线索（全量脱敏映射与迁户无缝承接案例留存于结果目录，支持逐笔回溯）。
-
-\subsection{在盘客户提前退坡预警时间线（纯内生到期排期信号，M2 vs M0）}
-
-\begin{itemize}
-  \item \textbf{预警案例 A（券商资管，活跃核心户到期悬崖）}：\textbf{预测时点} \texttt{2025-11} 月末 \toarr{} \textbf{已知信息}：仍处 S1 活跃态，持有 \textbf{1.31 亿元}（5 笔合约），当月无新开仓且 5 笔合约 100\% 将在未来 3 个月内自然到期 \toarr{} \textbf{模型信号}：M2 将 3 月退坡概率由上月 16.6\% 迅速升至 \textbf{79.3\%}（静态 M0 仅给出 \textbf{5.6\%}） \toarr{} \textbf{实际演变}：\texttt{2026-01} 滑入 S2（0.72 亿），\textbf{\texttt{2026-02}} 彻底清仓进入 S3 短期休眠 \toarr{} \textbf{判定}：\textbf{精确提前 3 个月命中}（\texttt{2025-11 \toarr{} 2026-02}）。
-  \item \textbf{预警案例 B（私募证券基金，观望户先抑误报、临期触发）}：\textbf{前期抑制}：\texttt{2025-01} 至 \texttt{2025-04} 虽滞留 S2，但因尚有远期仓位，M2 将风险控制在 3.4\%--8.5\%（M0 静态给出 21.6\%）；\textbf{预测时点} \texttt{2025-05} 月末 \toarr{} \textbf{已知信息}：处于 S2，仍持有 \textbf{0.89 亿元}（2 笔合约）且 100\% 进入未来 3 个月集中到期区间 \toarr{} \textbf{模型信号}：M2 迅速抬升至 \textbf{66.7\%} 高风险预警（M0 仍为 21.6\%） \toarr{} \textbf{实际演变}：\textbf{\texttt{2025-08}} 彻底清仓进入 S3 休眠（后于 \texttt{2026-02} 滑入 S4） \toarr{} \textbf{判定}：\textbf{精确提前 3 个月命中}（\texttt{2025-05 \toarr{} 2025-08}）。
-  \item \textbf{对照案例 C（银行理财子，稳健活跃零误报）}：样本外全程保持 S1 活跃（存续 7.93--36.56 亿元），持续滚续且近 3 个月到期占比长期为 0\% \toarr{} M2 退坡概率全程控制在 \textbf{0.2\%--5.6\%}（低于 M0 的 5.3\%--6.1\%），\textbf{零误报}。
-\end{itemize}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{figures/fig09_anonymized_early_warning_cases.png}
-  \caption{样本外匿名在盘客户退坡预警时间线（A 于 2025-11、B 于 2025-05 仍持有大额本金时各提前 3 月预警，C 零误报）}
-  \label{fig:fig09}
-\end{figure}
-
-\clearpage
-
-\subsection{外生冲击驱动时间线（季末 AUM、评级与行情信号，M5 / M4 vs M2）}
-
-\begin{itemize}
-  \item \textbf{外生案例 A（私募证券基金，S4 深度沉睡唤醒）}：\textbf{已知外生背景}：客户空仓滞留 S4 期间，于 \texttt{2025-04}、\texttt{2025-07} 两次获营销推动评级上调（D \toarr{} C \toarr{} B），\texttt{2025-09} 季末恢复披露实盘 AUM 为 \textbf{1.64 亿元}（高于一季度末 1.31 亿） \toarr{} \textbf{预测时点与信号}：\textbf{\texttt{2025-09}（提前 3 个月）} M5 率先将回流概率抬升至 \textbf{9.9\%}（纯内生 M2 仅 1.3\%）；\textbf{\texttt{2025-10}（提前 2 个月）至 \texttt{2025-11}（提前 1 个月）}叠加专属标的 3 月反弹 +11.2\% / +11.0\%，M5 跃升至高位 \textbf{21.9\%}（M4 亦达 20.8\% / 18.6\%，M2 仍仅 \textbf{1.7\%}） \toarr{} \textbf{实际演变}：\textbf{\texttt{2025-12}} 实际恢复开仓重回 S1 活跃交易（并持续活跃至 \texttt{2026-02}） \toarr{} \textbf{判定}：\texttt{2025-09 / 10 / 11} 三个月末的 3 个月预测窗口均\textbf{准确命中回流}。
-  \item \textbf{外生案例 B（信托，实盘 \texttt{AUM = 0} 锁定无效沉睡）}：\textbf{观测区间}：样本外 27 个月（\texttt{2024-04} 至 \texttt{2026-06}）全程处于 S4，其中 \texttt{2024-06} 起连续 25 个月季末实盘 \texttt{AUM = 0} \toarr{} \textbf{模型信号}：即便专属标的于 \texttt{2025-02}（+23.3\%）、\texttt{2025-10}（+21.6\%）及 \texttt{2026-05}（+20.2\%）多次大涨超 20\%，M5 仍将 3 月回流概率稳定控制在样本外均值 \textbf{0.84\%}（区间 0.29\%--2.20\%） \toarr{} \textbf{实际演变与判定}：截至 \texttt{2026-09} 全程未复购，\textbf{稳定排除零误报}。
-  \item \textbf{外生案例 C（产业客户，大额持仓 AUM 骤降预警）}：\textbf{预测时点} \texttt{2025-06} 月末 \toarr{} \textbf{已知信息}：仍处 S1 且持有高达 \textbf{5.18 亿元}存续本金，但当月无新增开仓，且 \texttt{2025-06-30} 季末 AUM 由上季末 49.05 亿骤降至 \textbf{27.45 亿元}（降幅 44.0\%，$\Delta\log=-0.56$） \toarr{} \textbf{模型信号}：纯内生 M2 因在盘规模大仅给出 \textbf{8.4\%}；叠加外生 AUM 骤降后，M4 升至 33.9\%，M5 迅速升至 \textbf{62.7\%} \toarr{} \textbf{实际演变}：\texttt{2025-08} 滑入 S2（1.25 亿），\textbf{\texttt{2025-09}} 彻底清仓进入 S3 休眠（后随 AUM 续降于 \texttt{2026-03} 转入 S4） \toarr{} \textbf{判定}：\textbf{精确提前 3 个月命中}（\texttt{2025-06 \toarr{} 2025-09}），弥补纯内生模型对大额持仓客户资金撤离的识别盲区。
-\end{itemize}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.96\textwidth]{figures/fig13_deepening_exogenous_cases.png}
-  \caption{样本外匿名客户外生冲击驱动时间线（A 沉睡唤醒、B 零 AUM 隔离、C 在盘 5.18 亿元 AUM 骤降退坡预警）}
-  \label{fig:fig13}
-\end{figure}
-
-\noindent
-\textbf{个案交叉印证小结}：两组 6 户样本外时间线从微观逐户层面印证了全篇统计发现——（1）在盘退坡预警的核心在于\textbf{未来 3 个月自然到期排期与季末 AUM 骤降的联合识别}，既能在客户仍持有 0.89--5.18 亿元存续仓位时提前 3 个月发出高置信度预警，又能在长久期持仓或稳健滚续阶段有效控制误报；（2）沉睡客户经营的关键在于\textbf{利用实盘 \texttt{AUM = 0} 剔除无实盘退出户，同时捕捉营销评级上调、AUM 恢复与标的反弹共振的回流窗口}；（3）此外，57 个月全周期基础个案抽查亦证实 5 组迁户实体合并后余额与状态无缝承接，杜绝了账户更替引发的伪流失干扰。
-
-\clearpage
-
-% ===================== 六、可核实经营线索、边界与展望 =====================
-\section{可核实客户经营线索、数据边界与后续展望}
-
-\noindent\textbf{本章发现}：将上述经样本外验证的驱动规则直接映射至 \texttt{2026-09-30} 最新截面，可立即向销售输出三张逐户可核实的执行名单（17 户高优先级挽留、7 户精准唤醒、66 户候选池过滤）；同时建议生产部署采取“线性评分卡识别退坡、树模型筛选回流”的双轨架构，并审慎界定当前数据边界。
-
-\subsection{截至 2026-09-30 最新截面的三类可核实销售落地名单}
-
-\begin{table}[H]
-\centering
-\caption{截至 2026-09-30 最新截面（265 户，总存续 206.92 亿元）的三类可核实客户经营名单与动作建议}
-\label{tab:leads}
-\fontsize{8.0pt}{9.9pt}\selectfont
-\setlength{\tabcolsep}{4.0pt}
-\begin{tabularx}{\textwidth}{@{}L{2.65cm} L{4.55cm} L{2.60cm} Y@{}}
-\toprule
-\textbf{经营分层与名单定位} & \textbf{可核实触发规则（零泄露）} & \textbf{2026-09 命中规模} & \textbf{业务动作与量化依据} \\
+状态时间信息（7项） & 1. 状态持续时间与规则时钟 & 7 & 当前状态连续停留月数、停留月数对数变换、是否属观察期初左删失片段、距上次有效新开仓月数、连续空仓且无新开仓月数、S3 是否临近连续空仓 6 个月转换边界、S1 是否临近退出 3 个月活跃窗口 \\
 \midrule
-\multicolumn{4}{@{}l}{\sffamily\bfseries\color{NavyPrimary}第一类｜高优先级在盘挽留名单（核心挽留 17 户；严格区分核心名单与次优拓展池）} \\
-\cmidrule(r){1-4}
-\textbf{核心挽留名单}\newline{\color{MutedGray}（立即优先介入）} &
-S2 存续观望（10 户 / 11.45 亿）或未来 3 个月 100\% 全部到期（8 户 / 11.33 亿，两项重叠 1 户） &
-\textbf{17 户（并集）}\newline 存续 \textbf{21.82 亿元} &
-在合约清仓前 \textbf{30 天内}提前排期续作报价（历史近九成续作在 30 天内落地，清仓后 90 天续作率由 87.4\% 跌至 42.1\%）；若后续市场回调再现敲入到期，须提前沟通替代结构以防续作率跌至 14.3\%。 \\
-\addlinespace[2.5pt]
-\hspace{0.6em}次优拓展范围\newline\hspace{0.6em}{\color{MutedGray}（非 17 户并集）} &
-未来 3 个月到期占比 $\ge 50\%$（28 户 / 52.46 亿），叠加当季 AUM 收缩超 5\%（40 户 / 56.79 亿）排序 &
-按销售产能顺延\newline 排序跟进 &
-作为 17 户核心挽留名单之外的次优排查池，按到期集中度与 AUM 收缩幅度由高到低顺延跟进。 \\
+\multirow{4}{1.55cm}{内部业务信息（27项）}
+ & 2. 合约自然到期排期 & 5 & 未来 1 个月自然到期本金占比、未来 3 个月自然到期本金占比、未来 3 个月自然到期笔数占比、本金加权平均合约剩余期限、未来 3 个月内是否所有存续合约均将到期 \\
+ & 3. 开仓动能与持仓规模 & 9 & 当月有效新开仓笔数、近 3 个月累计有效新开仓笔数、近 6 个月累计有效新开仓笔数、前一个 3 个月新开仓笔数、近 3 个月相对前 3 个月开仓动量、当月末存续名义本金（对数）、存续名义本金相对历史峰值比例、近 3 个月新开仓本金（对数）、当月末存续合约笔数 \\
+ & 4. 合约生命周期与平仓事件 & 8 & 已敲入存续合约本金占比、已敲入存续合约笔数、近 3 个月主动提前终止次数、近 3 个月部分减仓次数、近 3 个月敲出次数、近 3 个月自然到期次数、近 3 个月合约了结事件总数、近 3 个月新开仓与到期/敲出/提前终止净笔数变化 \\
+ & 5. 产品结构与交易历史 & 5 & 近 12 个月结构化产品新开仓本金占比、近 12 个月互换类占比、近 12 个月期权类占比、截至当月历史累计进入 S3/S4 次数、开户账龄（月） \\
 \midrule
-\multicolumn{4}{@{}l}{\sffamily\bfseries\color{NavyPrimary}第二类｜高潜力精准唤醒名单（优先唤醒 7 户；辅以 S3 常规回访）} \\
-\cmidrule(r){1-4}
-\textbf{优先唤醒名单}\newline{\color{MutedGray}（聚焦外生共振）} &
-休眠/沉睡池（169 户）中满足实盘 \texttt{AUM > 0} 且季末 AUM 环比扩增 $>2\%$ 或近 6 月获销售推动上调；辅以 30 户 S3 短期休眠（全部 \texttt{AUM > 0}）常规回访 &
-\textbf{7 户优先唤醒}\newline（含 S4 沉睡 3 户） &
-以极小名单锁定高潜力客户：历史同类 S4 客户 3 个月回流率达 \textbf{12.4\%--14.5\%}（全池均值仅 2.7\%）；结合 M5 排序将有限销售精力聚焦于资金与评级共振回暖的窗口期。 \\
-\midrule
-\multicolumn{4}{@{}l}{\sffamily\bfseries\color{NavyPrimary}第三类｜深度沉睡候选池过滤名单（直接降级 66 户；候选池缩减 39.1\%）} \\
-\cmidrule(r){1-4}
-\textbf{降级过滤名单}\newline{\color{MutedGray}（减少无效外呼）} &
-S4 深度沉睡且季末实盘 \texttt{AUM = 0}（占 S4 139 户的 47.5\%） &
-\textbf{66 户}\newline（占休眠沉睡 \textbf{39.1\%}） &
-历史样本外 783 个同类户·月 3 个月实际回流率为 \textbf{0.00\%}；从常规外呼候选池降级过滤（候选池缩减 \textbf{39.1\%}），仅在后续季度 AUM 转正或权限变动时自动重新触发，显著减少潜在无效触达规模。 \\
+\multirow{3}{1.55cm}{客户与市场信息（28项）}
+ & 6. 客户基本画像 & 8 & 是否私募证券基金、是否 QFII、是否产业客户、私募策略是否量化多头或市场中性、是否 CTA 或多策略、是否主观多头、注册地是否位于北京/上海/深圳/杭州、截至当月末同管理人已开户实体账户数 \\
+ & 7. 评级与资产管理规模（AUM）变化 & 10 & 截至当月末最新生效评级分值、近 6 个月真实评级净变动、近 6 个月是否因风险压降下调、近 6 个月是否因销售申请或营销推动上调、近 12 个月真实评级下调次数、是否处于 AUM 披露窗口、最近一期有效 AUM 是否缺失、是否实际归零、有效正规模 AUM 对数值、相邻有效季末 AUM 环比对数变化 \\
+ & 8. 市场环境与持仓标的行情 & 10 & A 股三大宽基指数近 1 个月收益、近 3 个月收益、63 个交易日年化实现波动率、252 个交易日最大回撤、美元兑人民币近 3 个月变动率；客户专属持仓标的加权近 1 个月收益、近 3 个月收益、63 日年化波动率、252 日回撤、是否出现超过 15\% 深度回撤 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\noindent
-\textbf{落地模型选型与当前重心切换建议}：生产部署建议采用\textbf{双轨分工}——在盘退坡预警以\textbf{分层 L2 逻辑回归（M2/M4）}为主评分卡（排序能力与树模型基本持平，M2 AUROC \textbf{0.9015}、M4 AUROC \textbf{0.9020}、M2 Top-20\% 捕获 75.29\%，且每户风险均可直接拆解至到期排期与 AUM 变动便于向销售解释）；沉睡回流筛选则采用\textbf{校准 HistGBDT（M5）}（PR-AUC \textbf{0.1597}、AUROC \textbf{0.7974}），以充分捕捉 AUM、评级上调与市场反弹之间的非线性交互。此外，截至 \texttt{2026-09-30} 全市场在盘已敲入客户与近 6 月风险压降下调客户均为 \textbf{0 户}，也从最新截面印证 2024 年历史敲入锁仓合约已基本出清，当前客群维护重心应由“存量敲入安抚”切换为“临期续作对接与止盈后再配置”。
+\vspace{-3pt}
+{\fontsize{8.0pt}{9.5pt}\selectfont
+\noindent\textbf{关键特征构造说明}：（A）\textbf{AUM 零值与缺失处理}：季末 AUM 自 2023 年 6 月末起覆盖。模型通过 3 个状态标记变量，区分披露窗口尚未覆盖、进入窗口但数据缺失以及 AUM 实际归零，并通过有效正规模对数值和相邻有效季末 AUM 环比对数变化，刻画正规模账户的规模水平及变化，避免将未披露与实际归零混为一谈；（B）\textbf{客户专属标的行情权重}：有存续合约时优先按当月末存续合约人民币本金加权，当月空仓时回退至截至当月末历史累计成交本金权重，从未交易时采用 A 股三大宽基指数等权平均，权重严格仅用预测时点已知信息。
 
-\subsection{数据边界、方法约束与后续延伸方向}
+\noindent\textbf{六组模型特征关系与评价指标}：M0 静态马尔可夫（0 项，仅用历史转移频率）；M1（7 项状态时间特征，检验账户状态持续时间信息本身能提供的预测能力）；M2/M3 使用 34 项内部特征（含 M1 的 7 项再加其余 27 项内部业务特征，分别用 L2 逻辑回归与经概率校准的直方图梯度提升树 HistGBDT）；M4/M5 使用 62 项完整特征（在 34 项内部特征上再加 28 项客户与市场特征，同样比较逻辑回归与树模型；M1 的 7 项已含于 34 项与 62 项中，不重复累计）。采用 5 折扩展窗口滚动验证（27 个样本外月，6,416 个账户月观测），差异经客户层面配对自助法 95\% 检验。评价指标：\textbf{对数损失}（衡量对实际发生状态所赋概率，越低越好）、\textbf{Brier 评分}（衡量预测概率与实际结果的平方误差，越低越好）、\textbf{ECE}（衡量预测置信度与实际发生频率的偏差，越低表示校准越好）、\textbf{AUROC 与 PR-AUC}（衡量正负样本排序能力，低比例的恢复活跃重看 PR-AUC）及 \textbf{Top-20\% 捕获率}（预测概率最高 20\% 观测覆盖实际事件的比例）。}
+
+\vspace{-3pt}
+\subsection{M0 至 M5 样本外对比结果}
+
+\vspace{-2pt}
+\begin{table}[H]
+\centering
+\caption{M0 至 M5 六组模型样本外综合评估（目标月 2024 年 7 月至 2026 年 9 月，共 27 个月）}
+\label{tab:models}
+\fontsize{6.9pt}{8.0pt}\selectfont
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}l r | c c c | c c c | c c c c@{}}
+\toprule
+\multirow{2}{*}{\textbf{模型（特征数）}} & \multirow{2}{*}{\textbf{1个月期}} & \multicolumn{3}{c|}{\textbf{3个月五状态整体（$n=6,416$）}} & \multicolumn{3}{c|}{\textbf{转为空仓（$n=3,007$，11.31\%）}} & \multicolumn{4}{c}{\textbf{恢复活跃（$n=3,255$，3.59\%）}} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-12}
+ & \textbf{对数损失} & \textbf{对数损失} & \textbf{Brier} & \textbf{ECE} & \textbf{PR-AUC} & \textbf{AUROC} & \textbf{Top-20\%} & \textbf{PR-AUC} & \textbf{AUROC} & \textbf{Brier} & \textbf{Top-20\%(倍数)} \\
+\midrule
+M0 静态马尔可夫（0项）      & 0.2625 & 0.4731 & 0.2611 & 0.0219 & 0.2487 & 0.6922 & 47.37\% & 0.0469 & 0.5461 & 0.0346 & 37.75\% (1.89$\times$) \\
+M1 状态持续时间（7项）      & 0.1461 & 0.3810 & 0.2019 & 0.0190 & 0.3883 & 0.8027 & 54.12\% & 0.0643 & 0.6454 & 0.0352 & 40.17\% (2.01$\times$) \\
+M2 内部逻辑回归（34项）     & 0.1326 & 0.3432$^\dagger$ & 0.1838 & 0.0110 & 0.6063 & 0.9015 & \textbf{75.29\%} & 0.0711 & 0.6265 & 0.0369 & 40.17\% (2.01$\times$) \\
+M3 内部树模型（34项）       & 0.1294 & 0.3294$^{\dagger\ddagger}$ & 0.1773 & 0.0097 & 0.6205 & 0.9001 & 75.00\% & 0.0873 & 0.6469 & 0.0345$^\ddagger$ & 40.17\% (2.01$\times$) \\
+M4 完整逻辑回归（62项）     & 0.1316 & 0.3344$^\ddagger$ & 0.1827 & \textbf{0.0078} & 0.6171 & \textbf{0.9020} & 74.71\% & 0.0941 & 0.7409 & 0.0360 & 53.85\% (2.69$\times$) \\
+\textbf{M5 完整树模型（62项）} & \textbf{0.1235}$^*$ & \textbf{0.3160}$^*$ & \textbf{0.1724} & 0.0109 & \textbf{0.6361} & 0.9011 & \textbf{75.29\%} & \textbf{0.1597} & \textbf{0.7974} & \textbf{0.0325}$^*$ & \textbf{61.54\% (3.08$\times$)} \\
+\bottomrule
+\end{tabular}
+
+\vspace{1pt}
+\parbox{\textwidth}{\fontsize{6.5pt}{7.5pt}\selectfont\color{MutedGray}注：1 个月期对数损失（$n=6,532$）为短期对照，主要评价为 3 个月期。显著性基于同一客户层面配对自助法（1,000 次整户重抽样，差值定义为“前者减去比较模型”，负值更优，95\% 置信区间上限 $<0$ 判为显著）：$^\dagger$ 3 个月整体对数损失显著优于 M0、M1；$^\ddagger$ 显著优于 M2（M3 3 个月整体对数损失 $-0.0138$，\mbox{\ci{-0.0240}{-0.0045}}；M3 恢复活跃 Brier $-0.0024$，\mbox{\ci{-0.0044}{-0.0004}}；M4 3 个月整体对数损失 $-0.0089$，\mbox{\ci{-0.0173}{-0.0008}}）；$^*$ M5 同时显著优于 M2 与 M3——1 个月整体对数损失较 M2 $-0.0091$ \mbox{\ci{-0.0153}{-0.0034}}、较 M3 $-0.0059$ \mbox{\ci{-0.0089}{-0.0026}}；3 个月整体对数损失较 M2 $-0.0272$ \mbox{\ci{-0.0387}{-0.0166}}、较 M3 $-0.0134$ \mbox{\ci{-0.0198}{-0.0069}}；恢复活跃 Brier 较 M2 $-0.0044$ \mbox{\ci{-0.0068}{-0.0022}}、较 M3 $-0.0020$ \mbox{\ci{-0.0032}{-0.0009}}。M5 与 M4 未做直接配对检验；PR-AUC 未做配对检验；转为空仓 Brier（M2 至 M5：0.0656/0.0645/0.0647/0.0624）相对 M2 均无显著差异。}
+\end{table}
+
+\vspace{-3pt}
+{\fontsize{8.2pt}{9.8pt}\selectfont
+\begin{itemize}[itemsep=0.4pt,topsep=0.4pt]
+  \item \textbf{为何选 3 个月}：1 个月期 M0 到 M2 对数损失降幅约 \textbf{89\%} 由 M1 实现，即 $(0.2625-0.1461)/(0.2625-0.1326)\approx 89\%$；3 个月期 M2、M3 较 M1 仍降 0.0378、0.0516。\textbf{S2 起始分类准确率}（在预测时处于 S2 的样本外账户月观测中，$n=565$、涉及 106 户，模型预测概率最高的状态与 3 个月后实际状态一致的比例）由 M0 的 45.7\% 升至 M2 的 64.8\% 与 M5 的 \textbf{67.6\%}。
+  \item \textbf{转为空仓推荐 M2，恢复活跃推荐 M5}：转为空仓任务上，M2（AUROC \textbf{0.9015}、PR-AUC \textbf{0.6063}）与 M5 的 Top-20\% 捕获率均为 \textbf{75.29\%}（3.76 倍），其余模型在转为空仓 Brier 上较 M2 无显著差异；恢复活跃任务上，M1 至 M3 在 S4 上均未优于 M0，加入客户与市场特征后，M4 将 S4 3 个月对数损失由 M2 的 0.1358 降至 0.1195（优于 M0 的 0.1278），M5 降至 \textbf{0.1133}，PR-AUC 达 \textbf{0.1597}、AUROC 达 \textbf{0.7974}、Top-20\% 捕获率达 \textbf{61.54\%}（3.08 倍）。
+\end{itemize}}
+
+\clearpage
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\textwidth]{report_figures/fig4_model_top20.png}
+  \caption{M0 至 M5 六组模型在 3 个月转为空仓预测（左）与恢复活跃预测（右）上的 Top-20\% 捕获率对比}
+  \label{fig:fig04}
+\end{figure}
+
+\vspace{-5pt}
+\subsection{特征重要性检验：逐组加入与逐组剔除结果}
+
+{\fontsize{8.9pt}{10.6pt}\selectfont
+为识别哪些信息真正发挥作用，我们在 3 个月预测期并行开展了两种检验（图~\ref{fig:fig05}A）：\textbf{逐组加入检验}是在 M2（34 项内部特征）基础上单独加入一组客户与市场特征；\textbf{逐组剔除检验}是从完整线性模型 M4（62 项特征）中单独去掉一组特征。两类检验结果相互印证：
+\begin{enumerate}[itemsep=0.6pt,topsep=0.8pt]
+  \item \textbf{“合约自然到期排期”是对转为空仓提示作用最强的内部特征组}：从 M4 中单独去掉该组后，3 个月整体对数损失显著上升 \textbf{0.0248}（起始为 S2 的样本上升 \textbf{0.2004}），幅度远大于其他内部特征组。
+  \item \textbf{“评级与 AUM 变化”是作用最大的客户与市场特征组}：在 M2 上单独加入该组，整体对数损失显著下降 \textbf{0.0133}（在 S2 与 S4 起点分别显著下降 0.0339 与 0.0222）；从 M4 中单独去掉该组，对数损失显著上升 \textbf{0.0091}。图~\ref{fig:fig05}B 展示了全量有三个月标签样本中的 3,268 个 S4 账户月观测的分层描述性统计：季末 AUM 为 0 的 \textbf{783 个观测（61 户）无一恢复活跃}；季末 AUM 环比增长超 2\%（$n=161$）与近 6 个月获销售推动评级上调（$n=62$）的 3 个月恢复活跃比例分别为 \textbf{12.42\%} 与 \textbf{14.52\%}（全部 S4 均值为 2.66\%）。\textbf{两组条件分别筛选，存在 7 个重叠观测（3 个实体账户），不互斥，不能将人数或比例直接相加；上述分层比例为描述性统计。}
+  \item \textbf{树模型下的特征增量与客户画像影响}：单独加入“市场环境与持仓标的行情”使 M2 整体对数损失下降 0.0035（未达统计显著）。在同样采用树模型的情况下，M5 在 M3 的 34 项内部特征基础上增加 28 项客户与市场特征，3 个月整体对数损失显著下降 \textbf{0.0134}，说明新增信息能够进一步改善树模型的预测表现；M4 与 M5 使用相同的 62 项特征，但分别采用逻辑回归和树模型，且尚未进行直接配对显著性检验，因此暂不能确认树模型相较逻辑回归具有显著优势。从 M4 中去掉“客户基本画像”反而使整体对数损失显著下降 \textbf{0.0036}，一种可能解释是在 265 户样本下静态标签容易过拟合。
+\end{enumerate}}
+
+\vspace{-4pt}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{report_figures/fig5_ablation_s4_drivers.png}
+  \caption{3 个月期特征组逐组剔除与加入检验（左）及 S4 内部按评级与季末 AUM 分层的恢复活跃比例（右）}
+  \label{fig:fig05}
+\end{figure}
+
+% ===================== 四、合约再开仓规律与 S2 退出结构分解 =====================
+\vspace{-5pt}
+\section{合约了结后的再开仓规律与 S2 退出率上升分解}
+
+{\fontsize{8.9pt}{10.6pt}\selectfont
+\noindent\textbf{本章要点}：合约了结后 90 天内再开仓主要集中在 30 天内，是否清仓及是否曾敲入对应不同的 90 天再开仓率；近年 S2 转入 S3 比例上升，可分解为持仓结构变化与组内退出率变化两部分，不能简单等同于客户流失加剧。
+
+\vspace{-3pt}
+\subsection{合约正常到期或敲出后的 30、60、90 天再开仓规律}
+
+本节所称\textbf{合约了结后 90 天内再次有效新开仓（下称 90 天再开仓率）}，指同一实体账户在某笔合约正常到期或敲出后指定期限内再次发生有效新开仓的比例，不要求原合约续期，也不要求交易同一产品。全观察期共抽取 \textbf{7,691 笔}（254 户）正常到期与敲出合约（不含提前终止），剔除距 2026 年 9 月末不足观察期的右删失记录后，30 天、60 天、90 天有效样本分别为 \textbf{7,547 笔、7,475 笔、7,368 笔}（图~\ref{fig:fig06}A）：
+\begin{itemize}[itemsep=0.5pt,topsep=0.6pt]
+  \item \textbf{再开仓集中在 30 天内}：30 天、60 天、90 天累计再开仓率分别为 \textbf{76.8\%}、\textbf{83.2\%} 与 \textbf{85.5\%}（90 天 95\% 置信区间 \ci{83.1\%}{87.5\%}），中位间隔 \textbf{5.0 天}；全部 7,691 笔了结合约中有 \textbf{18.3\%} 在当日即新开仓。在 90 天内再开仓的样本中，\textbf{89.8\%} 发生在前 30 天。
+  \item \textbf{是否清仓与是否曾敲入的横向差异明显}：按退出方式直接比较，正常到期（85.3\%）与敲出（86.1\%）接近；按账户是否清仓分组后，非清仓式了结（$n=7,064$，占 95.9\%）的 90 天再开仓率为 \textbf{87.4\%} \ci{85.1\%}{89.3\%}，清仓式了结（$n=304$）为 \textbf{42.1\%} \ci{35.5\%}{48.3\%}。按历史敲入拆分，曾敲入后正常到期的 90 天再开仓率为 \textbf{57.1\%}（未敲入到期为 87.1\%），曾敲入后敲出为 \textbf{63.5\%}；\textbf{清仓且曾敲入到期}的 35 笔样本 30 天与 90 天再开仓率分别为 \textbf{5.7\%} 与 \textbf{14.3\%}（90 天 95\% 置信区间 \ci{2.9\%}{28.6\%}，样本量较小，仅供参考）。
+  \item \textbf{客户与市场背景分层}：近 6 个月获销售推动评级上调组 90 天再开仓率为 \textbf{92.5\%}，高于因风险压降下调组的 \textbf{72.0\%}；季末 AUM 平稳或增长组为 \textbf{89.0\%}，高于收缩组的 \textbf{76.7\%}；持仓标的未发生深度回撤组为 \textbf{86.7\%}，略高于深度回撤（$\le -15\%$）组的 \textbf{83.0\%}。
+\end{itemize}}
+
+\clearpage
+
+\subsection{S2 退出率上升的结构分解（Kitagawa 分解）}
+
+\textbf{研究问题}：S2 存续观望账户次月转入 S3 短期休眠的比例，由 2022 至 2024 年合并基期的 \textbf{8.75\%} \ci{7.4\%}{10.5\%}，升至 2025 年的 \textbf{14.17\%} \ci{11.0\%}{18.0\%}（$+5.42$ 个百分点）和 2026 年 1 至 8 月的 \textbf{24.36\%} \ci{16.8\%}{32.8\%}（$+15.61$ 个百分点）。与此同时，全部合约的 90 天再开仓率反而由 2024 年的 81.5\% 升至 2025 年的 86.5\% 与 2026 年（满 90 天样本）的 \textbf{90.5\%}，2026 年 1 至 8 月 S2 次月回到 S1 的比例也由基期 9.68\% \ci{7.8\%}{12.0\%} 升至 \textbf{20.51\%} \ci{12.9\%}{30.1\%}。这引出一个关键问题：\textbf{S2 转入 S3 比例上升，究竟是因为 S2 账户的持仓结构变了，还是持仓结构相同的账户自身退出率提高了？}
+
+\textbf{四类持仓结构与分解公式}：我们将每个 S2 账户月观测按“仅持有一笔 / 持有多笔合约”和“未来 3 个月内是否全部到期”分为四类（表~\ref{tab:kitagawa_cells}）。设 $k\in\{1,2,3,4\}$ 为四类持仓结构，$w_{0k}$、$w_{1k}$ 分别为第 $k$ 类在基期（2022 至 2024 年合并）和比较期（2025 年或 2026 年 1 至 8 月）占全部 S2 账户月观测的比例，$r_{0k}$、$r_{1k}$ 为该类次月转入 S3 的比例，$\bar{w}_k=(w_{0k}+w_{1k})/2$、$\bar{r}_k=(r_{0k}+r_{1k})/2$，则两期总体退出率之差可无残差拆解为：
+\begin{equation*}
+  \Delta = \underbrace{\sum_{k=1}^{4} (w_{1k}-w_{0k})\,\bar{r}_k}_{\text{结构效应（持仓构成变化）}} \;+\; \underbrace{\sum_{k=1}^{4} \bar{w}_k\,(r_{1k}-r_{0k})}_{\text{组内退出率变化（率效应）}}
+\end{equation*}
+
+\begin{table}[H]
+\centering
+\caption{S2 账户月观测按四类持仓结构的占比 $w$、次月转入 S3 比例 $r$ 与 Kitagawa 分解详表（单位：个百分点）}
+\label{tab:kitagawa_cells}
+\fontsize{6.6pt}{7.9pt}\selectfont
+\setlength{\tabcolsep}{1.5pt}
+\begin{tabularx}{\textwidth}{@{}Y c c c | r r | r r@{}}
+\toprule
+\multirow{2}{*}{\textbf{持仓结构（$k$）}} & \textbf{基期 2022–2024} & \textbf{2025 年} & \textbf{2026 年 1 至 8 月} & \multicolumn{2}{c|}{\textbf{2025 较基期}} & \multicolumn{2}{c}{\textbf{2026 年 1 至 8 月较基期}} \\
+\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+ & $w_0$ / $r_0$ (观测) & $w_1$ / $r_1$ (观测) & $w_1$ / $r_1$ (观测,退出) & \textbf{结构} & \textbf{率效应} & \textbf{结构} & \textbf{率效应} \\
+\midrule
+仅持一笔、剩余期限不超过3个月         & 14.3\% / 39.6\% (154) & 23.9\% / 42.4\% (59) & 37.2\% / 41.4\% (29, 12次) & $+3.91$ & $+0.53$ & $+9.25$ & $+0.46$ \\
+仅持一笔、剩余期限超过3个月           & 21.8\% / \phantom{0}6.4\% (234) & 23.1\% / \phantom{0}5.3\% (57) & 19.2\% / \textbf{33.3\%} (15, \textbf{5次}) & $+0.08$ & $-0.26$ & $-0.51$ & \textbf{$+5.52$} \\
+持有多笔、全部剩余期限不超过3个月     & \phantom{0}6.0\% / 14.1\% (\phantom{0}64) & \phantom{0}9.3\% / 17.4\% (23) & \phantom{0}5.1\% / 25.0\% (\phantom{0}4, \phantom{0}1次) & $+0.53$ & $+0.25$ & $-0.16$ & $+0.61$ \\
+持有多笔、至少一笔\newline 剩余期限超过3个月   & 57.9\% / \phantom{0}1.4\% (622) & 43.7\% / \phantom{0}2.8\% (108) & 38.5\% / \phantom{0}3.3\% (30, \phantom{0}1次) & $-0.30$ & $+0.68$ & $-0.46$ & $+0.91$ \\
+\midrule
+\textbf{合计（占比）} & \textbf{8.75\%} (1,074, 94次) & \textbf{14.17\%} (247, 35次) & \textbf{24.36\%} (78, 19次) & \textbf{$+4.22$ (77.8\%)} & $+1.20$ (22.2\%) & \textbf{$+8.11$ (52.0\%)} & \textbf{$+7.49$ (48.0\%)} \\
+\bottomrule
+\end{tabularx}
+
+\vspace{1.5pt}
+\parbox{\textwidth}{\fontsize{6.8pt}{8.0pt}\selectfont\color{MutedGray}注：各项分解结果均基于未四舍五入的数值计算；表中分项分别保留两位小数，可能出现 0.01 个百分点的加总差异（如 2026 年 1 至 8 月未舍入结构效应为 $+8.1139$ 个百分点、率效应为 $+7.4927$ 个百分点，之和为 $+15.6066$ 个百分点，与总增幅 $+15.61$ 个百分点满足精确恒等分解）。}
+\end{table}
+
+\textbf{单格计算示例（以 2025 年“仅持一笔、剩余期限不超过 3 个月”为例）}：该类占比由 14.3\% 升至 23.9\%（$+9.55$ 个百分点），两期平均退出率 $\bar{r}=(39.6\%+42.4\%)/2=41.0\%$，贡献结构效应 $+9.55\%\times 41.0\%\approx +3.91$ 个百分点；两期平均占比 $\bar{w}=19.1\%$，退出率由 39.6\% 升至 42.4\%（$+2.76$ 个百分点），贡献组内退出率变化（率效应）$19.1\%\times 2.76\%\approx +0.53$ 个百分点。四类相加即得 2025 年总增幅 $+5.42$ 个百分点中的结构效应 $+4.22$（77.8\%）与率效应 $+1.20$（22.2\%）。
+
+\textbf{区分统计结果、业务解释与待验证假设}：（1）\textbf{统计结果}：2025 年增幅的 \textbf{77.8\%} 来自结构效应，即存续合约笔数少、合约剩余期限短的 S2 账户月观测占比上升——仅持一笔合约的 S2 账户月占比由 2022 至 2024 年合并基期的 36.1\%（其中 2024 年单年为 26.2\%，同年 S2 账户月中持有已敲入合约的占比为 78.9\%）升至 2025 年的 47.0\% 和 2026 年 1 至 8 月的 56.4\%，全部存续合约剩余期限不超过 3 个月的占比由基期 20.3\% 升至 33.2\% 与 42.3\%。2026 年 1 至 8 月结构效应（52.0\%）与率效应（48.0\%）接近，但需注意\textbf{小样本限制}：2026 年 1 至 8 月共仅 78 个 S2 账户月观测、19 次退出，其中率效应 $+7.49$ 个百分点约 74\%（$+5.52$ 个百分点）来自“仅持一笔、剩余期限超过 3 个月”一格的 \textbf{15 个观测、5 次退出}，稳定性有限，结论仅作参考。（2）\textbf{业务解释线索}：图~\ref{fig:fig06}B 显示，2026 年 1 至 8 月因敲出清仓占 S2 总观测的比例由基期 0.93\% 升至 7.69\%，提前终止由 1.30\% 升至 6.41\%，与行情回暖下止盈了结增多的解释相符。（3）\textbf{待验证假设}：由于数据不含客户交易动机记录，48.0\% 的率效应不能全部归因于止盈，需结合一线沟通进一步核实。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{report_figures/fig6_rollover_s2_exit.png}
+  \caption{合约了结后 90 天再开仓率分层对比（左）与 2022 至 2026 年 S2 退出方式构成及持仓结构演变（右）}
+  \label{fig:fig06}
+\end{figure}
+
+\clearpage
+
+% ===================== 五、模拟账户案例时间线 =====================
+\section{模拟账户案例时间线}
+
+\noindent\textbf{本章定位与选取原则}：本章从样本外区间（预测时点 2024 年 4 月至 2026 年 6 月，对应目标月 2024 年 7 月至 2026 年 9 月）中，按“每类各选转折明显的代表账户与平稳对照账户”原则抽取 6 个模拟账户，直观展示模型在预测时点掌握了什么信息、给出什么概率以及 3 个月后实际发生了什么。\textbf{个案仅用于说明模型如何运作，不替代第 3 章的总体样本外评估}；下文转为空仓案例中的 \textbf{30\%} 仅作为展示的概率参考线，不代表经过总体样本优化验证的统一业务预警阈值，也不直接等同于第 6 章的账户名单筛选规则。
+
+\subsection{转为空仓案例时间线（内部特征逻辑回归 M2 对照静态基准 M0）}
+
+\begin{itemize}
+  \item \textbf{转为空仓案例 A（模拟券商资管账户）}：\textbf{2025 年 11 月末}处于 S1 活跃交易，持有 5 笔存续合约（存续名义本金 \textbf{1.31 亿元}），当月无有效新开仓且 5 笔合约均将在未来 3 个月内到期。M2 给出的 3 个月转为空仓概率由上月 16.6\% 升至 \textbf{79.3\%}（高于 30\% 参考线；静态基准 M0 仅 5.6\%）。实际演变中，该账户于 2026 年 1 月末转入 S2（存续名义本金 0.72 亿元），\textbf{2026 年 2 月末}清仓转入 S3 短期休眠。
+  \item \textbf{转为空仓案例 B（模拟私募证券基金账户）}：2025 年 1 至 4 月虽处于 S2 存续观望，但尚有剩余期限超过 3 个月的存续合约，M2 给出的概率为 \textbf{3.4\% 至 8.5\%}（低于 30\% 参考线；M0 静态给出 21.6\%）。至 \textbf{2025 年 5 月末}，该账户仍持 2 笔存续合约（存续名义本金 \textbf{0.89 亿元}）且全部进入未来 3 个月到期窗口，M2 概率升至 \textbf{66.7\%}。至 \textbf{2025 年 8 月末}，该账户实际清仓转入 S3（后于 2026 年 2 月进入 S4）。
+  \item \textbf{对照案例 C（模拟银行理财子账户）}：样本外全程保持 S1 活跃交易（存续名义本金 7.93 至 36.56 亿元），持续有效新开仓且未来 3 个月到期占比长期为 0\%，M2 给出的概率始终在 \textbf{0.2\% 至 5.6\%} 之间，低于 30\% 参考线，实际也未转为空仓。
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{report_figures/fig7_downgrade_cases.png}
+  \caption{转为空仓案例 A、B 与对照案例 C 的样本外概率及存续名义本金时间线（M2 对照 M0，虚线为 30\% 展示参考线）}
+  \label{fig:fig07}
+\end{figure}
+
+\clearpage
+
+\subsection{客户与市场信号案例时间线（M5、M4 对照内部模型 M2）}
+
+\begin{itemize}
+  \item \textbf{恢复活跃案例 A（模拟私募证券基金账户）}：该账户处于 S4 深度沉睡期间，于 2025 年 4 月与 7 月两次获销售推动评级上调，2025 年 9 月末季末 AUM 回升至 \textbf{1.64 亿元}。在 \textbf{2025 年 9 月末}预测 2025 年 12 月末时，M5 给出的 3 个月恢复活跃概率为 \textbf{9.9\%}（M2 为 1.3\%）；在 \textbf{2025 年 10 月末}预测 2026 年 1 月末时，M5 概率升至 \textbf{21.9\%}（M4 为 20.8\%，M2 为 1.7\%）；在 \textbf{2025 年 11 月末}预测 2026 年 2 月末时，M5 概率仍为 \textbf{21.9\%}（M4 为 18.6\%，M2 为 1.7\%）。实际该账户于 \textbf{2025 年 12 月}重新开仓回到 S1 并维持至 2026 年 2 月。\textbf{需说明的是，9 月、10 月、11 月三个预测时点对应 12 月同一次恢复活跃及后续保持活跃的轨迹，并非三个独立成功案例。}
+  \item \textbf{零 AUM 对照案例 B（模拟信托账户）}：样本外 27 个月（预测时点 2024 年 4 月至 2026 年 6 月，对应目标月 2024 年 7 月至 2026 年 9 月）全程处于 S4，其中，自 2024 年 6 月起，该账户在连续 25 个月度预测时点上可用的最近一期有效季末 AUM 均为 0。即使其偏好标的在 2025 年 2 月（$+23.3\%$）、10 月（$+21.6\%$）与 2026 年 5 月（$+20.2\%$）多次上涨超 20\%，M5 给出的 3 个月恢复活跃概率均值仍仅 \textbf{0.84\%}（区间 0.29\% 至 2.20\%），截至 2026 年 9 月末实际全程未恢复活跃。
+  \item \textbf{资金收缩案例 C（模拟产业客户账户）}：\textbf{2025 年 6 月末}处于 S1，持有 \textbf{5.18 亿元}存续名义本金，但当月无有效新开仓，且 2025 年 6 月末季末 AUM 由上季末 49.05 亿元降至 \textbf{27.45 亿元}（降幅 44.0\%）。仅看内部特征的 M2 给出转为空仓概率 \textbf{8.4\%}；纳入 AUM 收缩后，M4 升至 33.9\%，M5 升至 \textbf{62.7\%}。实际该账户于 2025 年 8 月转入 S2（存续名义本金 1.25 亿元），\textbf{2025 年 9 月末}清仓转入 S3（后于 2026 年 3 月进入 S4）。
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{report_figures/fig8_customer_market_cases.png}
+  \caption{恢复活跃案例 A、零 AUM 对照案例 B 与资金收缩案例 C 的样本外时间线（M5、M4 对照内部模型 M2）}
+  \label{fig:fig08}
+\end{figure}
+
+\noindent\textbf{案例小结}：上述 6 个样本外时间线直观展示了两类信息如何配合工作：（1）对于仍持有存续合约的账户，未来 3 个月合约自然到期集中度（案例 A、B）与季末 AUM 大幅收缩（案例 C）可提前提示转为空仓风险；（2）对于长期空仓的 S4 账户，区分季末 AUM 为 0（案例 B）与评级上调、AUM 回升及标的反弹的组合信号（案例 A），有助于在极低发生率下区分跟进优先级。
+
+\clearpage
+
+% ===================== 六、重点关注账户名单、数据边界与后续展望 =====================
+\section{重点关注账户名单、数据边界与后续展望}
+
+\noindent\textbf{本章要点}：将样本外验证后的筛选规则映射至 2026 年 9 月末截面，可整理三类逐户可核查的重点关注名单；同时明确 M2/M4 与 M5 的应用定位、数据边界与后续延伸方向。
+
+\subsection{2026 年 9 月末截面的三类重点关注账户名单}
+
+\begin{table}[H]
+\centering
+\caption{截至 2026 年 9 月 30 日截面（265 个实体账户，存续名义本金 206.92 亿元）的三类重点关注名单}
+\label{tab:leads}
+\fontsize{7.8pt}{9.5pt}\selectfont
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabularx}{\textwidth}{@{}L{2.40cm} L{4.72cm} L{2.58cm} Y@{}}
+\toprule
+\textbf{名单分类} & \textbf{筛选规则} & \textbf{2026 年 9 月末户数} & \textbf{跟进建议与量化参考} \\
+\midrule
+\multicolumn{4}{@{}l}{\sffamily\bfseries\color{NavyPrimary}第一类｜S1/S2 存续账户维护（优先名单 17 户；次优拓展范围与重叠户数单独核明）} \\
+\cmidrule(r){1-4}
+\textbf{优先维护名单}\newline{\color{MutedGray}（先沟通临期清仓）} &
+10 个 S2 账户（11.45 亿元） $\cup$ 8 个未来 3 个月全部到期账户（11.33 亿元），两项重叠 1 个账户，合并去重 &
+\textbf{17 户}\newline 存续名义本金\newline \textbf{21.82 亿元} &
+在合约全部到期前约 30 天沟通再开仓安排。历史上 90 天内再开仓的合约有 89.8\% 发生在前 30 天，清仓式了结 90 天再开仓率（42.1\%）低于非清仓式了结（87.4\%）；若后续再现敲入到期，需留意历史上清仓且曾敲入到期的 90 天再开仓率仅 14.3\%（$n=35$）。 \\
+\addlinespace[2.5pt]
+\hspace{0.5em}次优拓展范围\newline\hspace{0.5em}{\color{MutedGray}（剔除重叠后净增）} &
+在 S1/S2 中筛选未来 3 个月到期占比 $\ge 50\%$（28 户，52.46 亿元）与季末 AUM 收缩超 5\%（40 户，56.79 亿元）；两者并集 55 户、交集 13 户，其中 \textbf{12 户}与 17 户优先名单重叠（含交集中 8 户） &
+剔除重叠后净增 \textbf{43 户}\newline（存续 \textbf{67.68 亿元}，\newline 含双条件 5 户） &
+按 M2 概率由高到低依次跟进，剔除重叠后仍同时满足两项条件的 5 户可优先于其余 38 户梳理。 \\
+\midrule
+\multicolumn{4}{@{}l}{\sffamily\bfseries\color{NavyPrimary}第二类｜有望恢复活跃的空仓账户（优先核实 7 户）} \\
+\cmidrule(r){1-4}
+\textbf{重点跟进名单}\newline{\color{MutedGray}（S3/S4 含积极信号）} &
+在 169 个空仓账户（S3/S4）中筛选同时满足：季末 AUM $> 0$，且满足任一条件——季末 AUM 环比增长超 2\% 或近 6 个月获销售推动评级上调；按 M5 概率排序 &
+\textbf{7 户}\newline（S4 占 \textbf{3 户}，\newline S3 占 \textbf{4 户}） &
+优先核实客户交易意向。历史描述性统计中，S4 同类观测 3 个月恢复活跃比例为 \textbf{12.4\% 至 14.5\%}（全部 S4 为 2.7\%）；S3 整体历史 3 个月恢复活跃比例为 \textbf{9.2\%}（AUM 增长超 2\% 组为 11.2\%，因样本量有限未作显著性检验）。其余 S3 账户可按常规节奏回访。 \\
+\midrule
+\multicolumn{4}{@{}l}{\sffamily\bfseries\color{NavyPrimary}第三类｜深度沉睡低频跟进名单（66 户，缩小空仓候选范围）} \\
+\cmidrule(r){1-4}
+\textbf{低频跟进名单}\newline{\color{MutedGray}（季末 AUM 为 0）} &
+2026 年 9 月末处于 S4 深度沉睡且季末 AUM 为 0（不含 AUM 数据缺失的账户） &
+\textbf{66 户}\newline（占空仓账户 \textbf{39.1\%}） &
+日常低频跟进，待季末 AUM 恢复为正后再重新评估。历史上 783 个 AUM 为 0 的 S4 账户月观测均未恢复活跃（但不代表未来概率为零；66 户为 2026 年 9 月末独立实体账户数，与 783 个历史观测区分口径），该规则有助于缩小常规跟进候选范围。 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\textbf{模型应用定位与当前维护重心}：在实际应用中，建议按任务与信息需求选用对应模型——\textbf{转为空仓预警}以 34 项内部特征逻辑回归 \textbf{M2} 作为精简主方案（AUROC 0.9015、Top-20\% 捕获率 75.29\%），以 62 项完整特征逻辑回归 \textbf{M4}（AUROC 0.9020）作为线性框架下纳入外部信息的备选方案。M2 的风险得分可结合合约自然到期排期、交易和持仓变化等内部业务信息进行解释；M4 则进一步纳入评级、AUM 及市场行情等外部信息，适用于需要综合客户与市场背景辅助判断的情形。\textbf{空仓账户恢复活跃排序}选用 62 项完整特征校准树模型 \textbf{M5}（PR-AUC 0.1597、AUROC 0.7974）。此外，截至 2026 年 9 月末，当前截面已无持有已敲入合约的账户，近 6 个月也无因风险压降下调评级的账户，当前客户维护重点可放在临期合约的再开仓衔接与止盈后的资金再配置上。
+
+\subsection{数据边界、方法局限与后续方向}
 
 \begin{tcolorbox}[notebox]
-\textbf{核心数据边界与方法约束}：（1）\textbf{统计关联不直接等同因果，且无法衡量实际营销成本}：当前数据不含\textbf{询价与报价记录、未成交原因、客户真实交易损益/保证金、同业分流及销售触达与成本记录}，因此模型识别的是“状态迁移风险与回流机会的统计关联”，尚不能区分“无交易需求”与“报价缺乏竞争力导致流单”，也无法剥离历史销售主动回访带来的混杂影响，更不能将候选池缩小 39.1\% 直接等同于同等比例的实际费用节省；（2）\textbf{辅助表覆盖起点约束}：季末 AUM 仅自 \texttt{2023-06-30} 起覆盖，早于该时点的 18 个月缺乏规模动态，建模已通过窗口指示器严格隔离；（3）\textbf{小样本细格不确定性}：全样本为 265 户，细分交叉格（如清仓叠加敲入到期 $n=35$）存在一定抽样波动，业务落地时应结合 95\% 置信区间审慎解读。
+\textbf{数据边界与方法局限}：
+\begin{enumerate}[itemsep=1.2pt,topsep=1.2pt]
+  \item \textbf{指标口径边界}：Top-20\% 捕获率基于历史账户月观测排序计算，用于模型横向比较，不等同于当前独立实体账户名单的实际命中率或转化率。
+  \item \textbf{相关性与成本边界}：现有数据不含询价与报价记录、未成交原因、客户真实损益与保证金、同业分流及销售触达与成本数据。因此本文结论均为统计关联而非因果关系，尚不能区分“无交易需求”与“报价缺乏竞争力导致未成交”，也不能测算营销收益或将候选范围缩小 39.1\% 直接等同于营销费用节省；所有名单须经一线核实后使用。
+  \item \textbf{时间覆盖与小样本局限}：季末 AUM 数据自 2023 年 6 月末起覆盖，此前 18 个月缺少该指标，建模中已通过窗口指示变量隔离；全样本共 265 个实体账户，部分细分格（如清仓且曾敲入到期 $n=35$、2026 年 1 至 8 月 S2 仅持一笔且剩余期限超过 3 个月 $n=15$）样本量较小，解读时须结合置信区间审慎看待。
+\end{enumerate}
 \end{tcolorbox}
 
-\textbf{后续延伸方向}：若在现有全链路参数化框架基础上接入部门 CRM 销售触达日志、询价成交率与账户保证金/盯市盈亏流水，可在三个方向形成经营闭环：（1）将“退坡预警评分”与“询价未成交原因”联立，区分客户自身降仓与报价竞争力流失；（2）把续作监测细化至合约到期前 15--30 天的日度触发提醒，直连销售工作台；（3）基于真实销售触达与转化记录引入因果增益建模（Uplift Modeling），从“预测谁会变化”升级为“识别谁因触达而产生最大增量留存”，实现销售资源配置的最优化。
+\textbf{后续延伸方向}：若后续可接入销售触达记录、询价成交率及账户保证金与盯市盈亏数据，可在三方面继续深化：（1）将转为空仓风险评分与询价未成交原因结合，区分客户主动缩减敞口与报价竞争力不足；（2）在合约到期前 15 至 30 天建立日度临期提醒，配合销售提前沟通；（3）基于真实触达与转化记录探索增量效应建模，为销售资源分配提供更直接的定量依据。
 
 \end{document}

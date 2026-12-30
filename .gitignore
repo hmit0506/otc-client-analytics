@@ -34,3 +34,11 @@ env/
 # Logs and temporary files
 *.log
 *.tmp
+
+# LaTeX build artifacts
+*.aux
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
