@@ -1,7 +1,7 @@
-# 四、深化阶段客户与市场特征、合约再开仓与结构分解
+# 四、客户与市场特征、合约再开仓与结构分解
 
-> 对应参数配置：[configs/deepening.yaml](../configs/deepening.yaml)（继承基础阶段五类状态口径 [configs/baseline.yaml](../configs/baseline.yaml) 与进阶阶段 5 折扩展窗口切分 [configs/advanced.yaml](../configs/advanced.yaml)）。  
-> 上游内部特征模型验证见 [docs/methodology_advanced.md](methodology_advanced.md)；精简 10 页终期研究报告见 [reports/OTC_Client_State_Transition_Final_Report.pdf](../reports/OTC_Client_State_Transition_Final_Report.pdf)。
+> 对应参数配置：[configs/deepening.yaml](../configs/deepening.yaml)（沿用 [configs/baseline.yaml](../configs/baseline.yaml) 的五类状态口径与 [configs/advanced.yaml](../configs/advanced.yaml) 的 5 折扩展窗口切分）。  
+> 内部特征模型对比见 [docs/methodology_advanced.md](methodology_advanced.md)；10 页综合研究报告见 [reports/OTC_Client_State_Transition_Final_Report.pdf](../reports/OTC_Client_State_Transition_Final_Report.pdf)。
 
 ---
 
@@ -20,9 +20,9 @@
 
 ## 2. 实验设计、口径继承与防泄露约束
 
-深化阶段配置锁定于 [configs/deepening.yaml](../configs/deepening.yaml)，遵循五项研究规范：
+本模块全部参数配置于 [configs/deepening.yaml](../configs/deepening.yaml)，遵循五项研究规范：
 
-1. **跨阶段同口径可比**：完全继承基础阶段五类状态口径与进阶阶段 5 折扩展窗口滚动切分。单元测试验证深化阶段复算的 `M2_endogenous_logit` 与进阶阶段 `M2_behavioral_logit` 样本外对数损失逐位一致（误差 `< 1e-6`）。
+1. **跨模块同口径可比**：完全沿用五类状态口径与 5 折扩展窗口滚动切分。单元测试验证本模块复算的 `M2_endogenous_logit` 与内部特征模块 `M2_behavioral_logit` 样本外对数损失逐位一致（误差 `< 1e-6`）。
 2. **隔离提取日快照字段**：`accounts_clean.csv` 中的 3 个 `*_snapshot_20260930` 字段在特征构造入口强制剔除。
 3. **AUM 零值与缺失的精确编码**：季末 AUM 自 `2023-06-30` 起按季覆盖。模型通过 **3 个状态标记变量**（`aum_window_active` 披露窗口尚未覆盖/已覆盖、`aum_is_missing` 进入窗口但数据缺失、`aum_is_zero` AUM 实际归零）以及 **2 个数值变量**（`log_aum_yi_filled` 有效正规模对数值、`aum_qoq_log_change` 相邻有效季末 AUM 环比对数变化）共同刻画规模水平及变化，避免将未披露与实际归零混为一谈。
 4. **并行开展逐组加入与逐组剔除双检验**：

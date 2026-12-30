@@ -12,11 +12,11 @@ This repository provides a fully reproducible Python quantitative analytics fram
 2. **Transition Dynamics**: How do clients transition over 1-, 3-, and 6-month horizons, and what is the statistical uncertainty around transition probabilities?
 3. **Drivers & Early Warning Signals**: Do contract maturity schedules, knock-in/unwind stress, client attributes, and market regimes explain or provide early warning of client downgrade and reactivation?
 
-The project is complete, structured in three progressive modeling stages culminating in a standalone final research report:
-- **Baseline (Completed)**: End-to-end raw data quality audit (DQ-01 to DQ-09) and standalone standardized cleaning (100% notional and status reconciliation across 10,607 contracts); 5-state lifecycle taxonomy, state distributions, Kaplan-Meier sojourn times (with strict isolation of left-censored and right-censored spells), multi-horizon transition matrices, entity-level Cluster Bootstrap 95% CIs, and a 6-scenario sensitivity suite.
-- **Advanced (Completed)**: 34 zero-leakage internal features (7 state-duration + 27 internal business features) evaluated across 5 expanding-window walk-forward folds (27 out-of-sample months, 6,416 account-month observations), benchmarking four models (`M0` static Markov → `M1` state-duration baseline → `M2` origin-conditioned L2 logistic regression → `M3` temperature-calibrated HistGBDT) alongside forward incremental feature-group comparisons, achieving 3-month downgrade-to-empty early warning (`M2` AUROC `0.9015`, Top-20% capture `75.29%`, Lift `3.76x`).
-- **Deepening (Completed)**: Adds 28 strictly causal client and market features (client profile, point-in-time rating change reasons, quarterly AUM strictly separating window coverage, `NaN` missingness, and `0.0` actual zero, plus market and client-weighted underlying regimes), validated via both forward incremental addition and leave-one-block-out ablation on the exact 5-fold benchmark; improves dormant reactivation ranking (`M5` 3m reactivation PR-AUC `0.1597` vs `M2` `0.0711`, AUROC `0.7974`, Top-20% capture `61.54%`, Lift `3.08x`), alongside 30/60/90-day post-maturity/knock-out re-opening stratification across 7,691 exits and exact Kitagawa decomposition of the 2025–2026 `S2` exit-rate rise.
-- **Final Report (Completed)**: Delivers a finalized 10-page research report [OTC_Client_State_Transition_Final_Report.pdf](reports/OTC_Client_State_Transition_Final_Report.pdf) (with reproducible XeLaTeX source [final_report.tex](reports/final_report.tex) and harmonized figures in `reports/report_figures/`), including 6 anonymized out-of-sample case timelines and three actionable account lists as of `2026-09-30` (17 priority active/on-book accounts holding RMB 2.182 bn notional, 7 high-potential dormant accounts, and 66 zero-AUM deep-dormancy accounts for low-frequency follow-up).
+The framework consists of three core analytical modules and a standalone research report:
+- **Data Governance & State Analysis (`baseline`)**: End-to-end raw data quality audit (DQ-01 to DQ-09) and standalone standardized cleaning (100% notional and status reconciliation across 10,607 contracts); 5-state lifecycle taxonomy, state distributions, Kaplan-Meier sojourn times (with strict isolation of left-censored and right-censored spells), multi-horizon transition matrices, entity-level Cluster Bootstrap 95% CIs, and a 6-scenario sensitivity suite.
+- **Internal-Feature Transition Forecasting (`advanced`)**: 34 zero-leakage internal features (7 state-duration + 27 internal business features) evaluated across 5 expanding-window walk-forward folds (27 out-of-sample months, 6,416 account-month observations), benchmarking four models (`M0` static Markov → `M1` state-duration baseline → `M2` origin-conditioned L2 logistic regression → `M3` temperature-calibrated HistGBDT) alongside forward incremental feature-group comparisons, achieving 3-month downgrade-to-empty early warning (`M2` AUROC `0.9015`, Top-20% capture `75.29%`, Lift `3.76x`).
+- **Client & Market Drivers, Re-opening & Structural Decomposition (`deepening`)**: Adds 28 strictly causal client and market features (client profile, point-in-time rating change reasons, quarterly AUM strictly separating window coverage, `NaN` missingness, and `0.0` actual zero, plus market and client-weighted underlying regimes), validated via both forward incremental addition and leave-one-block-out ablation on the exact 5-fold benchmark; improves dormant reactivation ranking (`M5` 3m reactivation PR-AUC `0.1597` vs `M2` `0.0711`, AUROC `0.7974`, Top-20% capture `61.54%`, Lift `3.08x`), alongside 30/60/90-day post-maturity/knock-out re-opening stratification across 7,691 exits and exact Kitagawa decomposition of the 2025–2026 `S2` exit-rate rise.
+- **Research Report**: Provides a 10-page research report [OTC_Client_State_Transition_Final_Report.pdf](reports/OTC_Client_State_Transition_Final_Report.pdf) (with reproducible XeLaTeX source [final_report.tex](reports/final_report.tex) and harmonized figures in `reports/report_figures/`), including 6 anonymized out-of-sample case timelines and three actionable account lists as of `2026-09-30` (17 priority active/on-book accounts holding RMB 2.182 bn notional, 7 high-potential dormant accounts, and 66 zero-AUM deep-dormancy accounts for low-frequency follow-up).
 
 > Note: All datasets in this repository are synthetically generated for quantitative research and engineering demonstration and do not correspond to any real clients, institutions, or transactions.
 
@@ -61,12 +61,12 @@ OTC_Client_Analytics/
 │   ├── methodology_baseline.md    # Baseline methodology, statistical formulas, and empirical results
 │   ├── methodology_advanced.md    # Advanced zero-leakage modeling, evaluation, and case studies
 │   └── methodology_deepening.md   # Deepening exogenous drivers, dual block tests, rollover & S2 attribution
-└── reports/                       # Final research report and exported artifacts
-    ├── final_report.tex           # Reproducible XeLaTeX source for the 10-page final report
-    ├── OTC_Client_State_Transition_Final_Report.pdf  # Final 10-page research report (PDF)
-    ├── report_figures/            # Harmonized high-resolution figures for the final report (fig1-fig8)
+└── reports/                       # Research report and exported artifacts
+    ├── final_report.tex           # Reproducible XeLaTeX source for the 10-page research report
+    ├── OTC_Client_State_Transition_Final_Report.pdf  # 10-page research report (PDF)
+    ├── report_figures/            # Harmonized high-resolution figures for the research report (fig1-fig8)
     ├── figures/                   # Pipeline figures (baseline fig00-fig05, advanced fig06-fig09, deepening fig10-fig13)
-    └── tables/                    # Exported summary, forward incremental, ablation, rollover & drift tables
+    └── tables/                    # Exported summary, forward incremental, ablation, re-opening & drift tables
 ```
 
 ### Raw Data Inventory (`data/raw/`, Read-Only)
@@ -149,7 +149,7 @@ python scripts/run_advanced.py --config configs/advanced.yaml --stage full
 #    leave-one-block-out ablation, post-exit rollover & S2 Kitagawa attribution, and fig10-fig13
 python scripts/run_deepening.py --config configs/deepening.yaml --stage full
 
-# 6. (Optional) Recompile the 10-page final research report from source (requires XeLaTeX + CJK fonts)
+# 6. (Optional) Recompile the 10-page research report from source (requires XeLaTeX + CJK fonts)
 cd reports && xelatex final_report.tex && xelatex final_report.tex
 ```
 
@@ -170,5 +170,5 @@ python scripts/run_baseline.py --config configs/baseline.yaml --set data.entity_
 ## 5. Data & Methodology Principles
 
 - **Read-Only Raw Data**: Files under `data/raw/` remain strictly read-only; all cleaned copies and analytical panels are materialized separately under `data/interim/` and `data/processed/`.
-- **Definitions Before Modeling**: Client entity scope, observation frequency, state rules, prediction horizons, and primary evaluation metrics are locked in `configs/` and `docs/` prior to model comparison.
+- **Explicit Specification**: Client entity scope, observation frequency, state rules, prediction horizons, and evaluation metrics are explicitly declared in `configs/` and `docs/`, decoupled from modeling scripts.
 - **Strict Point-in-Time Anti-Leakage**: Cut-off snapshot attributes (such as current business permission status, current AUM, and current rating in `accounts.csv`) are permanently excluded from historical feature construction, and all temporal features are verified via future-truncation causality tests.
